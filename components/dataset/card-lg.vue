@@ -3,7 +3,7 @@
     :dataset
     :style
     :show-description
-    :dataset-url="`/datasets/${dataset.slug}/`"
+    :dataset-url="dataset.page"
     :organization-url="dataset.organization?.page"
   />
 </template>
