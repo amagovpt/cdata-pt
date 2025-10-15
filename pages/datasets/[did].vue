@@ -90,17 +90,6 @@
                   {{ dataset.acronym }}
                 </span>
               </h1>
-              <div
-                v-if="displayShortDescription" class="mb-4"
-              >
-                <ReadMore>
-                  <MarkdownViewer
-                    size="sm"
-                    :content="displayShortDescription"
-                    :min-heading="3"
-                  />
-                </ReadMore>
-              </div>
               <div class="text-sm text-gray-plain font-bold mb-1 pb-0">
                 {{ $t("Description") }}
               </div>
@@ -198,6 +187,7 @@
                   size="sm"
                   type="line"
                   :summary="datasetVisitsTotal"
+                  :since="metricsSince"
                 />
                 <StatBox
                   :title="$t('Téléchargements')"
@@ -205,6 +195,7 @@
                   size="sm"
                   type="line"
                   :summary="datasetDownloadsResourcesTotal"
+                  :since="metricsSince"
                 />
               </div>
               <div>
@@ -410,7 +401,6 @@ import ContactPoint from '~/components/ContactPoint.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
 import ReportModal from '~/components/Spam/ReportModal.vue'
 import type { PaginatedArray } from '~/types/types'
-import { getShortDescription } from '@datagouv/components-next'
 
 const config = useRuntimeConfig()
 const route = useRoute()
@@ -448,14 +438,6 @@ const hasContactPointsWithSpecificRole = computed(() => {
   return dataset.value.contact_points.some(
     contactPoint => contactPoint.role !== 'contact',
   )
-})
-
-const displayShortDescription = ref('')
-
-watchEffect(async () => {
-  if (dataset.value) {
-    displayShortDescription.value = await getShortDescription(dataset.value.description, dataset.value.description_short)
-  }
 })
 
 await useJsonLd('dataset', route.params.did as string)
@@ -523,6 +505,11 @@ const badges = computed(() =>
 
 const datasetVisitsTotal = ref(0)
 const datasetDownloadsResourcesTotal = ref(0)
+
+const metricsSince = computed(() => {
+  // max of the start of metrics computing and the creation of the dataset on the platform
+  return [dataset.value.internal.created_at_internal, config.public.metricsSince].reduce((max, c) => c > max ? c : max)
+})
 
 watchEffect(async () => {
   if (!dataset.value || !dataset.value.id) return
