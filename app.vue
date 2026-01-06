@@ -1,17 +1,25 @@
 <template>
   <NuxtLoadingIndicator color="var(--blue-cumulus-main-526)" />
   <NuxtRouteAnnouncer />
-  <NuxtLayout>
+  <Toaster
+    position="bottom-right"
+    :duration="4000"
+    close-button
+  />
+  <div class="datagouv-components">
     <div
       id="tooltips"
       class="h-0"
     />
-    <NuxtPage />
-  </NuxtLayout>
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { datagouv } from '@datagouv/components-next'
+import 'vue-sonner/style.css'
+import { Toaster, datagouv } from '@datagouv/components-next'
 import type { UseFetchFunction } from '@datagouv/components-next'
 import CdataLink from './components/CdataLink.vue'
 import { ClientOnly, TextClamp } from '#components'
@@ -38,6 +46,7 @@ app.vueApp.use(datagouv, {
   maxJsonPreviewCharSize: runtimeConfig.public.maxJsonPreviewCharSize,
   maxPdfPreviewByteSize: runtimeConfig.public.maxPdfPreviewByteSize,
   maxXmlPreviewCharSize: runtimeConfig.public.maxXmlPreviewCharSize,
+  metricsApiUrl: runtimeConfig.public.metricsApi,
   pmtilesViewerBaseUrl: null,
   schemaValidataUrl: runtimeConfig.public.schemaValidataUrl,
   schemaDocumentationUrl: runtimeConfig.public.schemasSite.url,
@@ -57,5 +66,21 @@ useHeadSafe({
   titleTemplate: (titleChunk) => {
     return titleChunk ? `${titleChunk} - data.gouv.fr` : 'data.gouv.fr'
   },
+})
+
+useSeoMeta({
+  description: runtimeConfig.public.description,
+  ogTitle: runtimeConfig.public.title,
+  ogDescription: runtimeConfig.public.description,
+  ogType: 'website',
+  ogUrl: runtimeConfig.public.baseUrl,
+  ogSiteName: runtimeConfig.public.title,
+  ogLocale: 'fr_FR',
+  ogImage: `${runtimeConfig.public.baseUrl}nuxt_images/og-image.png`,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  twitterCard: 'summary_large_image',
+  twitterSite: '@datagouvfr',
+  twitterImage: `${runtimeConfig.public.baseUrl}nuxt_images/og-image.png`,
 })
 </script>

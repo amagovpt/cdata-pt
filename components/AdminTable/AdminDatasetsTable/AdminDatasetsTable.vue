@@ -68,12 +68,7 @@
           </AdminContentWithTooltip>
         </td>
         <td>
-          <AdminBadge
-            size="xs"
-            :type="getDatasetStatus(dataset).type"
-          >
-            {{ getDatasetStatus(dataset).label }}
-          </AdminBadge>
+          <DatasetBadge :dataset />
         </td>
         <td>
           {{ formatDate(dataset.created_at) }}
@@ -110,25 +105,22 @@
         <td>
           <BrandedButton
             size="xs"
-            color="secondary-softer"
+            color="tertiary"
             :href="dataset.page"
             :icon="RiEyeLine"
+            :title="$t('Voir la page publique')"
             icon-only
-            external
             keep-margins-even-without-borders
-          >
-            {{ $t('Voir la page publique') }}
-          </BrandedButton>
+          />
           <BrandedButton
             size="xs"
-            color="secondary-softer"
+            color="tertiary"
             :href="getDatasetAdminUrl(dataset)"
             :icon="RiPencilLine"
+            :title="$t('Modifier')"
             icon-only
             keep-margins-even-without-borders
-          >
-            {{ $t('Modifier') }}
-          </BrandedButton>
+          />
           <slot
             name="actions"
             :dataset
@@ -143,11 +135,11 @@
 import { DatasetQualityScore, DatasetQualityTooltipContent, BrandedButton, AvatarWithName, Tooltip, useFormatDate } from '@datagouv/components-next'
 import type { Activity, Dataset, DatasetV2 } from '@datagouv/components-next'
 import { RiEyeLine, RiPencilLine } from '@remixicon/vue'
-import AdminBadge from '../../AdminBadge/AdminBadge.vue'
 import AdminContentWithTooltip from '../../AdminContentWithTooltip/AdminContentWithTooltip.vue'
 import AdminTable from '../Table/AdminTable.vue'
 import AdminTableTh from '../Table/AdminTableTh.vue'
 import type { DatasetSortedBy, SortDirection } from '~/types/types'
+import DatasetBadge from '~/components/AdminBadge/DatasetBadge.vue'
 
 const emit = defineEmits<{
   (event: 'sort', column: DatasetSortedBy, direction: SortDirection): void
@@ -164,7 +156,6 @@ const props = withDefaults(defineProps<{
 
 const { t } = useTranslation()
 const { formatDate } = useFormatDate()
-const { getDatasetStatus } = useDatasetStatus()
 
 const config = useRuntimeConfig()
 

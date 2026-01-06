@@ -103,17 +103,18 @@
         :value
         class="w-full text-sm"
         rows="10"
-        @change="$emit('change', $event.target.value)"
+        @change="$emit('change', ($event.target as HTMLTextAreaElement).value)"
       />
       <Milkdown
         v-else
-        :class="[markdownSmClasses, markdownTableEditorCLasses]"
+        :class="[markdownSmClasses, markdownTableEditorClasses]"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { markdownSmClasses, markdownTableEditorClasses } from '@datagouv/components-next'
 import type { CmdKey } from '@milkdown/core'
 import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx } from '@milkdown/core'
 import type { Ctx } from '@milkdown/ctx'

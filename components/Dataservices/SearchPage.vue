@@ -22,32 +22,12 @@
             {{ t('Filtres') }}
           </template>
           <div class="space-y-4">
-            <SearchableSelect
+            <OrganizationSelect
               v-if="!organization"
               v-model="facets.organization"
-              :options="organizations ? organizations.data : []"
-              :suggest="suggestOrganizations"
-              :label="t('Organisations')"
-              :placeholder="t('Toutes les organisations')"
-              :get-option-id="(option) => option.id"
-              :display-value="(option) => option.name"
-              :filter="(option, query) => (option.name).toLocaleLowerCase().includes(query.toLocaleLowerCase())"
-              :multiple="false"
+              :organizations="organizations?.data ?? []"
               :loading="organizationsStatus === 'pending'"
-            >
-              <template #option="{ option }">
-                <div class="flex items-center space-x-2">
-                  <Placeholder
-                    :lazy="false"
-                    type="organization"
-                    :src="'logo_thumbnail' in option ? option.logo_thumbnail : option.image_url"
-                    :size="32"
-                    class="flex-none"
-                  />
-                  <span>{{ option.name }}</span>
-                </div>
-              </template>
-            </SearchableSelect>
+            />
             <SelectGroup
               v-model="facets.isRestricted"
               :label="t('Accès')"
@@ -63,7 +43,7 @@
             >
               <BrandedButton
                 v-if="isFiltered"
-                color="primary-soft"
+                color="secondary"
                 :icon="RiCloseCircleLine"
                 class="w-full justify-center"
                 type="button"
@@ -120,9 +100,13 @@
           </div>
         </div>
         <transition mode="out-in">
-          <LoadingBlock :status="searchResultsStatus">
+          <LoadingBlock
+            v-slot="{ data: searchResults }"
+            :status="searchResultsStatus"
+            :data="searchResults"
+          >
             <div v-if="searchResults && searchResults.data.length">
-              <ul class="mt-2 p-0 border-t border-gray-default relative z-2 list-none">
+              <ul class="mt-2 pt-2 p-0 border-t border-gray-default relative z-2 list-none">
                 <li
                   v-for="result in searchResults.data"
                   :key="result.id"
@@ -176,13 +160,13 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Pagination, getLink } from '@datagouv/components-next'
-import type { Dataservice, Organization } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, Pagination, getLink, toast } from '@datagouv/components-next'
+import type { Dataservice, Organization, OrganizationOrSuggest, OrganizationSuggest } from '@datagouv/components-next'
 import { RiCloseCircleLine } from '@remixicon/vue'
 import { computedAsync, debouncedRef, useUrlSearchParams } from '@vueuse/core'
 import SearchInput from '~/components/Search/SearchInput.vue'
 import type { PaginatedArray } from '~/types/types'
-import type { DataserviceSearchParams, OrganizationOrSuggest, OrganizationSuggest } from '~/types/form'
+import type { DataserviceSearchParams } from '~/types/form'
 import SelectGroup from '~/components/Form/SelectGroup/SelectGroup.vue'
 
 const props = defineProps<{
@@ -191,15 +175,22 @@ const props = defineProps<{
 
 type Facets = {
   isRestricted?: boolean
-  organization?: { id: string } | null
+  organization?: OrganizationOrSuggest | null
 }
-
-const { $api } = useNuxtApp()
 
 const route = useRoute()
 const { t } = useTranslation()
 const config = useRuntimeConfig()
-const { toast } = useToast()
+const { $api } = useNuxtApp()
+
+async function suggestOrganizations(q: string) {
+  return await $api<Array<OrganizationSuggest>>('/api/1/organizations/suggest/', {
+    query: {
+      q,
+      size: 20,
+    },
+  })
+}
 
 const params = useUrlSearchParams<DataserviceSearchParams>('history', {
   initialValue: route.query,
@@ -219,15 +210,6 @@ const { data: searchResults, status: searchResultsStatus, refresh } = await useA
 })
 
 const { data: organizations, status: organizationsStatus } = await useAPI<PaginatedArray<Organization>>('/api/1/organizations/?sort=-followers', { lazy: true })
-
-async function suggestOrganizations(q: string) {
-  return await $api<Array<OrganizationSuggest>>('/api/1/organizations/suggest/', {
-    query: {
-      q,
-      size: 20,
-    },
-  })
-}
 
 /**
  * Search query

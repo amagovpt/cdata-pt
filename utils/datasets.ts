@@ -1,9 +1,9 @@
 import type { Dataset, DatasetV2, RegisteredSchema, Resource, CommunityResource, Schema, DatasetV2WithFullObject } from '@datagouv/components-next'
-import { throwOnNever, DESCRIPTION_MIN_LENGTH } from '@datagouv/components-next'
+import { accessTypeToForm, accessTypeToApi, throwOnNever, DESCRIPTION_MIN_LENGTH, getResourceFilesize } from '@datagouv/components-next'
 import type { FetchError } from 'ofetch'
 import { v4 as uuidv4 } from 'uuid'
 
-import type { CommunityResourceForm, DatasetForm, DatasetSuggest, FileInfo, NewDatasetForApi, ResourceForm } from '~/types/types'
+import type { CommunityResourceForm, NewCommunityResourceForApi, NewResourceForApi, DatasetForm, DatasetSuggest, FileInfo, NewDatasetForApi, ResourceForm } from '~/types/types'
 
 export function useResourceForm(file: MaybeRef<ResourceForm | CommunityResourceForm>) {
   const isRemote = computed(() => toValue(file).filetype === 'remote')
@@ -46,6 +46,7 @@ export function datasetToForm(dataset: DatasetV2WithFullObject): DatasetForm {
     description_short: dataset.description_short,
     acronym: dataset.acronym,
     tags: dataset.tags?.map(text => ({ text })) || [],
+    ...accessTypeToForm(dataset),
     license: dataset.license || null,
     contact_points: dataset.contact_points ?? [],
     frequency: dataset.frequency || null,
@@ -57,7 +58,7 @@ export function datasetToForm(dataset: DatasetV2WithFullObject): DatasetForm {
   }
 }
 
-export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, private?: boolean, archived?: string | null } = {}): NewDatasetForApi {
+export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, private?: boolean, archived?: string | null, extras?: Record<string, unknown> } = {}): NewDatasetForApi {
   const contactPoints = form.contact_points?.filter(cp => cp !== null && 'id' in cp).map(cp => cp.id) ?? []
 
   return {
@@ -72,8 +73,10 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
     acronym: form.acronym,
     tags: form.tags.map(t => t.text),
     license: form.license?.id || '',
+    ...accessTypeToApi(form),
     contact_points: form.contact_points ? (contactPoints.length ? contactPoints : null) : undefined, // The udata API doesn't delete the last contact point if sending an empty array, we need to send `null` to remove all contact points (see :RemoveAllContactPoints in udata)
     frequency: form.frequency?.id || '',
+    extras: overrides.extras,
     temporal_coverage: form.temporal_coverage.start
       ? {
           start: new Date(form.temporal_coverage.start).toISOString(),
@@ -138,11 +141,20 @@ export function resourceToForm(resource: Resource | CommunityResource, schemas: 
   }
 }
 
-export function resourceToApi(form: ResourceForm | CommunityResourceForm): Resource | CommunityResource {
+export function resourceToApi(form: ResourceForm | CommunityResourceForm): NewResourceForApi | NewCommunityResourceForApi {
   let schema = null as Schema | null
   if (form.schema) {
-    const latestVersion = form.schema.versions[form.schema.versions.length - 1]
-    schema = { name: form.schema.name, url: latestVersion.schema_url, version: latestVersion.version_name }
+    if ('version' in form.schema && typeof form.schema.version === 'string') {
+      schema = {
+        name: form.schema.name ?? null,
+        url: form.schema.url ?? null,
+        version: form.schema.version,
+      }
+    }
+    else if ('versions' in form.schema && Array.isArray(form.schema.versions) && form.schema.versions.length > 0) {
+      const latestVersion = form.schema.versions[form.schema.versions.length - 1]
+      schema = { name: form.schema.name, url: latestVersion.schema_url, version: latestVersion.version_name }
+    }
   }
   else if (form.schema_url) {
     schema = { name: null, url: form.schema_url, version: null }
@@ -155,7 +167,7 @@ export function resourceToApi(form: ResourceForm | CommunityResourceForm): Resou
     description: form.description,
 
     schema,
-  } as Resource
+  } as NewResourceForApi
 
   if (form.checksum_type && form.checksum_value) {
     resource.checksum = {
@@ -194,7 +206,7 @@ export function resourceToApi(form: ResourceForm | CommunityResourceForm): Resou
       ...resource,
       dataset: form.dataset,
       ...form.owned.organization ? { organization: form.owned.organization, owner: null } : { owner: form.owned.owner, organization: null },
-    } satisfies CommunityResource
+    } satisfies NewCommunityResourceForApi
   }
 
   return resource
@@ -428,7 +440,7 @@ export function getFilesize(resourceForm: ResourceForm | CommunityResourceForm):
   }
 
   if (resourceForm.resource) {
-    return resourceForm.resource.filesize
+    return getResourceFilesize(resourceForm.resource)
   }
 
   return null

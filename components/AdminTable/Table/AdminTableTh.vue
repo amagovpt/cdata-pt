@@ -12,7 +12,7 @@
       <slot />
       <BrandedButton
         v-if="sortable"
-        color="secondary-softer"
+        color="tertiary"
         size="2xs"
         class="shrink-0 ml-2"
         icon-only
@@ -20,9 +20,7 @@
         :class="sorted ? '' : 'opacity-50'"
         :title="t('Trier')"
         @click="toggleSort"
-      >
-        {{ t("Trier") }}
-      </BrandedButton>
+      />
     </div>
   </th>
 </template>

@@ -1,9 +1,13 @@
-import type { Dataset, CommunityResource, Dataservice, DataserviceAccessAudience, Reuse, User, Frequency, Organization, License, ReuseType, RegisteredSchema, Resource, DataserviceAccessAudienceType, DataserviceAccessAudienceCondition, ContactPoint, PaginatedArray } from '@datagouv/components-next'
+import type { AccessTypeForm, WithAccessType, Dataset, DatasetV2, DatasetV2WithFullObject, CommunityResource, Dataservice, Reuse, User, Frequency, Organization, OrganizationReference, UserReference, License, ReuseType, Resource, ResourceType, ResourceFileType, Schema, ContactPoint, PaginatedArray, Owned } from '@datagouv/components-next'
+import type { NitroFetchRequest, NitroFetchOptions } from 'nitropack'
+import type { Thread } from './discussions'
 
 // Some types from @datagouv/components-next are exported here to avoid 50+ files refactors
 export type {
   PaginatedArray,
 }
+
+export type ApiFetch = <T>(url: string, options?: NitroFetchOptions<NitroFetchRequest>) => Promise<T>
 
 export type AxisAlignment = 'start' | 'center' | 'end'
 
@@ -34,7 +38,7 @@ export type AccordionState = DSFRFormDefaultState | AccordionFunctionalState | D
 
 export type AdminBadgeState = DSFRFormDefaultState | FormFunctionalState | DSFRInfoState
 
-export type AdminBadgeType = 'primary' | 'secondary' | 'warning' | 'danger' | 'success' | 'default'
+export type AdminBadgeType = 'primary' | 'secondary' | 'warning' | 'danger' | 'success' | 'default' | 'pink'
 
 export type DatasetSortedBy = 'title' | 'created' | 'last_update' | 'reuses' | 'followers' | 'views'
 
@@ -116,8 +120,6 @@ export type Tag = {
   text: string
 }
 
-type Owned = { organization: Organization, owner: null } | { owner: User, organization: null }
-
 export type DatasetForm = {
   owned: Owned | null
   title: string
@@ -125,7 +127,7 @@ export type DatasetForm = {
   description: string
   description_short?: string
   tags: Array<Tag>
-  license: License | null
+  license: License | EnrichedLicense | null
   contact_points: Array<NewContactPoint | ContactPoint | null>
   temporal_coverage: { start: null | string, end: null | string }
   frequency: Frequency | null
@@ -133,7 +135,7 @@ export type DatasetForm = {
   spatial_granularity: SpatialGranularity | null
   private: boolean
   featured: boolean
-}
+} & AccessTypeForm
 
 export type NewDatasetForApi = {
   title: string
@@ -154,7 +156,8 @@ export type NewDatasetForApi = {
     granularity?: string
     zones?: Array<string> | null
   }
-}
+  extras?: Record<string, unknown>
+} & WithAccessType
 
 export type ReuseSuggest = Pick<Reuse, 'acronym' | 'id' | 'slug' | 'title' | 'page'> & { image_url: string | null }
 
@@ -181,6 +184,7 @@ export type NewReuseForApi = {
   deleted?: null
   description: string
   datasets: Array<string> | undefined
+  dataservices: Array<string> | undefined
   url: string
   type: string | null
   topic: string | null
@@ -195,16 +199,13 @@ export type DataserviceForm = {
   description: string
   contact_points: Array<NewContactPoint | ContactPoint | null>
   base_api_url: string
-  authorization_request_url: string
   machine_documentation_url: string | null
   technical_documentation_url: string | null
   business_documentation_url: string | null
-  access_type: 'open' | 'restricted' | 'open_with_account'
-  access_audiences: Record<DataserviceAccessAudienceType, DataserviceAccessAudienceCondition>
   rate_limiting: string
   availability: string
   private: boolean
-}
+} & AccessTypeForm
 
 export type NewDataserviceForApi = {
   organization?: string
@@ -217,16 +218,13 @@ export type NewDataserviceForApi = {
   description: string
   datasets?: Array<string>
   contact_points?: Array<string> | null
-  access_type: 'open' | 'open_with_account' | 'restricted'
-  access_audiences: Array<DataserviceAccessAudience>
   base_api_url: string | null
-  authorization_request_url: string | null
   machine_documentation_url: string | null
   technical_documentation_url: string | null
   business_documentation_url: string | null
   rate_limiting: string
   availability: number | null
-}
+} & WithAccessType
 
 export type EnrichedLicense = License & { group: string, recommended?: boolean, code?: string, description?: string }
 
@@ -241,7 +239,7 @@ export type BaseResourceForm = {
   title: string
   type: ResourceType
   description: string
-  schema: RegisteredSchema | null
+  schema: Schema | RegisteredSchema | null
   schema_url: string | null
 
   checksum_type: string | null
@@ -274,10 +272,30 @@ export type ResourceForm = ResourceFormRemote | ResourceFormLocal
 
 export type AdditionalDataForCommunityResourceForm = {
   owned: Owned | null
-  dataset: Dataset | DatasetV2 | DatasetSuggest | null
+  dataset: Dataset | DatasetV2 | DatasetSuggest | Omit<Dataset, 'resources' | 'community_resources'> | null
 }
 // Useful to be able to exclude by resource.type = 'remote' | 'file' some data
 export type CommunityResourceForm = (ResourceFormRemote & AdditionalDataForCommunityResourceForm) | (ResourceFormLocal & AdditionalDataForCommunityResourceForm) | (UnknownResourceForm & AdditionalDataForCommunityResourceForm)
+
+// Types for API submissions (without server-generated fields)
+export type NewResourceForApi = {
+  filetype: ResourceFileType
+  title: string
+  type: ResourceType
+  description: string
+  schema: Schema | null
+  checksum: { type: string, value: string } | null
+  // Remote-specific fields
+  url?: string
+  format?: string
+  mime?: string
+}
+
+export type NewCommunityResourceForApi = NewResourceForApi & {
+  organization: OrganizationReference | null
+  owner: UserReference | null
+  dataset: Dataset | DatasetV2 | DatasetSuggest | Omit<Dataset, 'resources' | 'community_resources'> | null
+}
 
 export type NewOrganization = {
   acronym: string | null
@@ -291,16 +309,15 @@ export type NewOrganization = {
 export type NewContactPoint = Omit<ContactPoint, 'id'>
 export type ContactPointInForm = ContactPoint | NewContactPoint
 
-export type LinkToSubject = {
-  title: string
-} & ({ page: string, self_web_url?: undefined } | { self_web_url: string, page?: undefined })
+export type LinkToSubjectFallback = { customTitle: string, customUrl: string | undefined }
+export type LinkToSubject = Dataset | DatasetV2 | DatasetV2WithFullObject | Omit<Dataset, 'resources' | 'community_resources'> | Reuse | Dataservice | Organization | Thread | LinkToSubjectFallback
 
 export type TransferRequest = {
   id: string
-  user: User | null // TODO add this in API
+  user: User
   owner: (User & { class: 'User' }) | (Organization & { class: 'Organization' })
   recipient: (User & { class: 'User' }) | (Organization & { class: 'Organization' })
-  subject: (Dataset & { class: 'Dataset' }) | (Reuse & { class: 'Reuse' }) | (LinkToSubject & Dataservice & { class: 'Dataservice' })
+  subject: (Dataset & { class: 'Dataset' }) | (Reuse & { class: 'Reuse' }) | (Dataservice & { class: 'Dataservice' })
   comment: string
   created: string
   status: 'pending' | 'accepted' | 'refused'

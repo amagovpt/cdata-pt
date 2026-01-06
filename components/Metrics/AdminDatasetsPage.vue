@@ -16,7 +16,11 @@
         {{ $t('Télécharger le catalogue') }}
       </BrandedButton>
     </div>
-    <LoadingBlock :status>
+    <LoadingBlock
+      v-slot="{ data: pageData }"
+      :status
+      :data="pageData"
+    >
       <div v-if="pageData && pageData.total > 0">
         <AdminTable>
           <thead>
@@ -139,15 +143,14 @@
               <td>
                 <BrandedButton
                   size="xs"
-                  color="secondary-softer"
+                  color="tertiary"
                   :href="getCsvUrl(dataset)"
                   :icon="RiDownloadLine"
                   icon-only
                   external
                   keep-margins-even-without-borders
-                >
-                  {{ $t('Télécharger les statistiques du jeu de données') }}
-                </BrandedButton>
+                  :title="$t('Télécharger les statistiques du jeu de données')"
+                />
               </td>
             </tr>
           </tbody>
@@ -178,7 +181,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Pagination, summarize, Tooltip, type DatasetV2, type Organization, type User } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, Pagination, summarize, Tooltip, type DatasetV2, type Organization, type User } from '@datagouv/components-next'
 import { RiDownloadLine, RiEyeLine, RiLineChartLine, RiStarSLine } from '@remixicon/vue'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'

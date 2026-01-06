@@ -90,7 +90,7 @@
                 </SearchableSelect>
               </div>
               <SelectGroup
-                v-if="roles.length > 0"
+                v-if="roles && roles.length > 0"
                 v-model="addForm.role"
                 :label="t('Rôle du membre')"
                 :options="rolesOptions"
@@ -123,7 +123,11 @@
       </div>
     </div>
 
-    <LoadingBlock :status>
+    <LoadingBlock
+      v-slot="{ data: organization }"
+      :status
+      :data="organization"
+    >
       <AdminTable
         v-if="organization && organization.members.length > 0"
       >
@@ -194,14 +198,13 @@
               <div class="flex items-center">
                 <BrandedButton
                   :href="member.user.page"
-                  color="secondary-softer"
+                  color="tertiary"
                   :icon="RiEyeLine"
                   size="xs"
                   icon-only
                   keep-margins-even-without-borders
-                >
-                  {{ $t('Voir la page publique') }}
-                </BrandedButton>
+                  :title="$t('Voir la page publique')"
+                />
                 <ModalWithButton
                   v-if="isOrgAdmin"
                   :title="$t('Modifier le membre')"
@@ -210,16 +213,15 @@
                 >
                   <template #button="{ attrs, listeners }">
                     <BrandedButton
-                      color="secondary-softer"
+                      color="tertiary"
                       :icon="RiPencilLine"
                       icon-only
                       size="xs"
                       keep-margins-even-without-borders
+                      :title="t('Modifier')"
                       v-bind="attrs"
                       v-on="listeners"
-                    >
-                      {{ t("Modifier") }}
-                    </BrandedButton>
+                    />
                   </template>
 
                   <template #default="{ close }">
@@ -246,7 +248,7 @@
                     >
                       <div class="flex-1">
                         <SelectGroup
-                          v-if="roles.length > 0"
+                          v-if="roles && roles.length > 0"
                           v-model="newRole"
                           :label="t('Rôle du membre')"
                           :options="rolesOptions"
@@ -289,7 +291,7 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, BannerAction, useFormatDate, useGetUserAvatar, type Member, type Organization } from '@datagouv/components-next'
+import { Avatar, BannerAction, LoadingBlock, useFormatDate, useGetUserAvatar, type Member, type Organization } from '@datagouv/components-next'
 import { computed, ref } from 'vue'
 import { RiAddLine, RiEyeLine, RiLogoutBoxRLine, RiPencilLine } from '@remixicon/vue'
 import { BrandedButton } from '@datagouv/components-next'
@@ -302,6 +304,8 @@ import SearchableSelect from '~/components/SearchableSelect.vue'
 import AdminMembershipRequest from '~/components/AdminMembershipRequest/AdminMembershipRequest.vue'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
+import { useNotifications } from '~/composables/useNotifications.client'
+import { isUserOrgAdmin, useMe } from '~/utils/auth'
 
 const config = useRuntimeConfig()
 const { t } = useTranslation()
@@ -320,6 +324,7 @@ const url = computed(() => {
   return url.toString()
 })
 
+const { refreshNotifications } = useNotifications()
 const { data: organization, status, refresh } = await useAPI<Organization>(url, { redirectOn404: true })
 const { data: membershipRequests, refresh: refreshMembershipRequests } = await useAPI<Array<PendingMembershipRequest>>(`/api/1/organizations/${currentOrganization.value?.id}/membership/`, {
   lazy: true,
@@ -330,10 +335,11 @@ const refreshAll = async () => {
   await Promise.all([
     refresh(),
     refreshMembershipRequests(),
+    refreshNotifications(),
   ])
 }
 
-const isOrgAdmin = computed(() => isMeAdmin() || (organization && organization.value.members.some(member => member.user.id === me.value.id && member.role === 'admin')))
+const isOrgAdmin = computed(() => isUserOrgAdmin(me.value, organization.value))
 
 const newRole = ref<MemberRole | null>(null)
 const { data: roles } = await useAPI<Array<{ id: MemberRole, label: string }>>('/api/1/organizations/roles/', { lazy: true })
@@ -354,7 +360,7 @@ function getStatusType(role: MemberRole): AdminBadgeType {
 const removeMemberFromOrganization = async (member: Member, close: () => void) => {
   try {
     loading.value = true
-    await $api(`/api/1/organizations/${currentOrganization.value.id}/member/${member.user.id}`, { method: 'DELETE' })
+    await $api(`/api/1/organizations/${currentOrganization.value!.id}/member/${member.user.id}`, { method: 'DELETE' })
     await refresh()
     close()
   }
@@ -366,7 +372,7 @@ const removeMemberFromOrganization = async (member: Member, close: () => void) =
   }
 }
 
-const updateRole = async (member: Member, close) => {
+const updateRole = async (member: Member, close: () => void) => {
   if (member.role === newRole.value) {
     close()
     return
@@ -374,7 +380,7 @@ const updateRole = async (member: Member, close) => {
 
   try {
     loading.value = true
-    await $api(`/api/1/organizations/${currentOrganization.value.id}/member/${member.user.id}`, {
+    await $api(`/api/1/organizations/${currentOrganization.value!.id}/member/${member.user.id}`, {
       method: 'PUT',
       body: JSON.stringify({ role: newRole.value }),
     })

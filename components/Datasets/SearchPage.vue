@@ -23,31 +23,11 @@
           </template>
           <div class="space-y-4">
             <template v-if="!organization">
-              <SearchableSelect
+              <OrganizationSelect
                 v-model="facets.organization"
-                :options="organizations ? organizations.data : []"
-                :suggest="suggestOrganizations"
-                :label="t('Organisations')"
-                :placeholder="t('Toutes les organisations')"
-                :get-option-id="(option) => option.id"
-                :display-value="(option) => option.name"
-                :filter="(option, query) => (option.name).toLocaleLowerCase().includes(query.toLocaleLowerCase())"
-                :multiple="false"
+                :organizations="organizations?.data ?? []"
                 :loading="organizationsStatus === 'pending'"
-              >
-                <template #option="{ option }">
-                  <div class="flex items-center space-x-2">
-                    <Placeholder
-                      :lazy="false"
-                      type="organization"
-                      :src="'logo_thumbnail' in option ? option.logo_thumbnail : option.image_url"
-                      :size="32"
-                      class="flex-none"
-                    />
-                    <span>{{ option.name }}</span>
-                  </div>
-                </template>
-              </SearchableSelect>
+              />
               <SearchableSelect
                 v-model="facets.organizationType"
                 :options="organizationTypes"
@@ -169,7 +149,7 @@
             >
               <BrandedButton
                 v-if="isFiltered"
-                color="primary-soft"
+                color="secondary"
                 :icon="RiCloseCircleLine"
                 class="w-full justify-center"
                 @click="resetFilters"
@@ -235,10 +215,14 @@
           </div>
         </div>
         <transition mode="out-in">
-          <LoadingBlock :status="searchResultsStatus">
+          <LoadingBlock
+            v-slot="{ data: searchResults }"
+            :status="searchResultsStatus"
+            :data="searchResults"
+          >
             <div v-if="searchResults && searchResults.data.length">
               <ul
-                class="space-y-4 mt-2 p-0 border-t border-gray-default relative z-2 list-none"
+                class="space-y-4 mt-2 pt-2 p-0 border-t border-gray-default relative z-2 list-none"
                 data-testid="results"
               >
                 <li
@@ -297,22 +281,22 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, getLink, getOrganizationTypes, Pagination, OTHER, USER } from '@datagouv/components-next'
-import type { DatasetV2, License, Organization, OrganizationTypes, RegisteredSchema, TranslatedBadge } from '@datagouv/components-next'
-import { ref, computed } from 'vue'
+import { BrandedButton, getLink, getOrganizationTypes, LoadingBlock, Pagination, OTHER, USER, toast } from '@datagouv/components-next'
+import type { DatasetV2, License, Organization, OrganizationTypes, RegisteredSchema, TranslatedBadge, OrganizationOrSuggest } from '@datagouv/components-next'
+import { ref, computed, type Component } from 'vue'
 import { RiCloseCircleLine, RiDownloadLine } from '@remixicon/vue'
 import { computedAsync, debouncedRef, useUrlSearchParams } from '@vueuse/core'
 import SearchInput from '~/components/Search/SearchInput.vue'
 import type { PaginatedArray, SpatialGranularity, SpatialZone, Tag } from '~/types/types'
-import type { DatasetSearchParams, OrganizationOrSuggest, OrganizationSuggest } from '~/types/form'
+import type { DatasetSearchParams } from '~/types/form'
 
 const props = defineProps<{
   organization?: Organization
 }>()
 
 type Facets = {
-  organization?: { id: string } | null
-  organizationType?: { type: OrganizationTypes } | null
+  organization?: OrganizationOrSuggest | null
+  organizationType?: { type: OrganizationTypes, label: string, icon: Component | null } | null
   tag?: string | null
   license?: License | null
   format?: string | null
@@ -325,7 +309,6 @@ type Facets = {
 const { $api } = useNuxtApp()
 const { t } = useTranslation()
 const config = useRuntimeConfig()
-const { toast } = useToast()
 
 const route = useRoute()
 const params = useUrlSearchParams<DatasetSearchParams>('history', {
@@ -360,10 +343,7 @@ const { data: badgeRecord, status: badgeStatus } = await useAPI<Record<string, s
 const badges = computed(() => badgeRecord.value
   ? Object.entries(badgeRecord.value)
       .map(([kind, label]: Array<string>) => ({ kind, label }))
-      .filter(({ kind }) => {
-        const badges = Array.isArray(config.public.datasetBadges) ? config.public.datasetBadges : config.public.datasetBadges.split(',')
-        return badges.includes(kind)
-      })
+      .filter(({ kind }) => config.public.datasetBadges.includes(kind))
   : [])
 
 const organizationTypes = getOrganizationTypes()
@@ -464,15 +444,6 @@ watch([deboucedQuery, facets], () => {
   currentPage.value = 1
 }, { deep: true })
 
-async function suggestOrganizations(q: string) {
-  return await $api<Array<OrganizationSuggest>>('/api/1/organizations/suggest/', {
-    query: {
-      q,
-      size: 20,
-    },
-  })
-}
-
 async function suggestSpatialCoverages(query: string) {
   return await $api<Array<SpatialZone>>('/api/1/spatial/zones/suggest/', {
     query: {
@@ -550,7 +521,7 @@ watch([currentPage, facets, deboucedQuery, searchSort], ([newPage, newFacets, q,
     params.organization = newFacets.organization?.id ?? undefined
     params.organization_badge = newFacets.organizationType?.type ?? undefined
   }
-  params.tag = newFacets.tag
+  params.tag = newFacets.tag ?? undefined
   params.format = newFacets.format ?? undefined
   params.organization_badge = newFacets.organizationType?.type ?? undefined
   params.license = newFacets.license?.id ?? undefined

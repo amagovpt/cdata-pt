@@ -5,10 +5,9 @@
         v-if="dataset"
         class="mt-4 flex gap-4 flex-wrap md:flex-nowrap items-center justify-between"
       >
-        <Breadcrumb class="md:mb-0 md:mt-0">
+        <Breadcrumb class="md:my-0">
           <BreadcrumbItem
             to="/"
-            :external="true"
           >
             {{ $t("Accueil") }}
           </BreadcrumbItem>
@@ -19,7 +18,7 @@
             {{ dataset.title }}
           </BreadcrumbItem>
         </Breadcrumb>
-        <div class="flex-none flex gap-2.5 md:max-w-6/12">
+        <div class="md:flex-none flex flex-wrap md:flex-nowrap gap-2.5 md:max-w-6/12">
           <FollowButton
             v-if="dataset"
             :url="`/api/1/datasets/${dataset.id}/followers/`"
@@ -34,7 +33,8 @@
             :icon="RiExternalLinkFill"
             icon-right
             size="xs"
-            target="blank"
+            new-tab
+            @click="$matomo.trackEvent('Jeux de données', 'Explorer les données', 'Bouton : explorer les données')"
           >
             {{ $t("Explorer les données") }}
           </BrandedButton>
@@ -48,52 +48,56 @@
     </div>
     <LoadingBlock
       v-if="dataset"
+      v-slot="{ data: dataset }"
       :status
+      :data="dataset"
     >
       <div class="space-y-8">
         <div class="container pt-3 min-h-32">
-          <div class="flex flex-col md:space-x-10 md:flex-row">
+          <div class="flex flex-col md:space-x-10 md:flex-row md:items-start">
             <div class="flex-1 overflow-x-hidden">
-              <div class="flex gap-3 mb-2">
-                <AdminBadge
-                  v-if="dataset.deleted"
-                  :icon="RiDeleteBinLine"
-                  size="sm"
-                  type="secondary"
-                >
-                  {{ $t("Supprimé") }}
-                </AdminBadge>
-                <AdminBadge
-                  v-if="dataset.private"
-                  :icon="RiLockLine"
-                  size="sm"
-                  type="secondary"
-                >
-                  {{ $t("Brouillon") }}
-                </AdminBadge>
-                <AdminBadge
-                  v-if="dataset.archived"
-                  :icon="RiLockLine"
-                  size="sm"
-                  type="secondary"
-                >
-                  {{ $t("Archivé") }}
-                </AdminBadge>
-              </div>
-              <h1 class="text-2xl text-gray-title font-extrabold mb-6">
-                {{ dataset.title }}
+              <div ref="header">
+                <div class="flex gap-3 mb-2">
+                  <AdminBadge
+                    v-if="dataset.deleted"
+                    :icon="RiDeleteBinLine"
+                    size="sm"
+                    type="secondary"
+                  >
+                    {{ $t("Supprimé") }}
+                  </AdminBadge>
+                  <AdminBadge
+                    v-if="dataset.private"
+                    :icon="RiLockLine"
+                    size="sm"
+                    type="secondary"
+                  >
+                    {{ $t("Brouillon") }}
+                  </AdminBadge>
+                  <AdminBadge
+                    v-if="dataset.archived"
+                    :icon="RiLockLine"
+                    size="sm"
+                    type="secondary"
+                  >
+                    {{ $t("Archivé") }}
+                  </AdminBadge>
+                </div>
+                <h1 class="text-2xl text-gray-title font-extrabold mb-6">
+                  {{ dataset.title }}
 
-                <span
-                  v-if="dataset.acronym"
-                  class="text-xs text-gray-title font-bold"
-                >
-                  {{ dataset.acronym }}
-                </span>
-              </h1>
+                  <span
+                    v-if="dataset.acronym"
+                    class="text-xs text-gray-title font-bold"
+                  >
+                    {{ dataset.acronym }}
+                  </span>
+                </h1>
+              </div>
               <div class="text-sm text-gray-plain font-bold mb-1 pb-0">
                 {{ $t("Description") }}
               </div>
-              <ReadMore>
+              <ReadMore :wanted-height="sidebarHeight - headerHeight">
                 <MarkdownViewer
                   size="sm"
                   :content="dataset.description"
@@ -101,7 +105,10 @@
                 />
               </ReadMore>
             </div>
-            <dl class="pl-0 w-full shrink-0 md:w-[384px] space-y-4">
+            <dl
+              ref="sidebar"
+              class="pl-0 w-full shrink-0 md:w-[384px] space-y-4"
+            >
               <div class="space-y-1">
                 <dt class="text-sm text-gray-plain font-bold mb-0 pb-0">
                   <template v-if="hasContactPointsWithSpecificRole">
@@ -115,6 +122,7 @@
                   <OrganizationOwner
                     v-if="dataset.organization"
                     :organization="dataset.organization"
+                    as="h2"
                   />
                   <AvatarWithName
                     v-if="dataset.owner"
@@ -161,7 +169,7 @@
               </div>
 
               <div
-                v-if="dataset.license"
+                v-if="dataset.license && dataset.access_type === 'open'"
                 class="space-y-1"
               >
                 <dt class="text-sm text-gray-plain font-bold pb-0">
@@ -180,6 +188,12 @@
                   {{ formatDate(dataset.last_update) }}
                 </dd>
               </div>
+
+              <AccessTypePanel
+                v-if="dataset.access_type !== 'open'"
+                :object="dataset"
+              />
+
               <div class="grid gap-4 xl:grid-cols-2">
                 <StatBox
                   :title="$t('Vues')"
@@ -190,6 +204,7 @@
                   :since="metricsSince"
                 />
                 <StatBox
+                  v-if="dataset.access_type === 'open'"
                   :title="$t('Téléchargements')"
                   :data="datasetDownloadsResources"
                   size="sm"
@@ -198,7 +213,8 @@
                   :since="metricsSince"
                 />
               </div>
-              <div>
+
+              <div v-if="dataset.access_type === 'open'">
                 <DatasetQuality
                   :quality="dataset.quality"
                   :hide-warnings
@@ -218,7 +234,7 @@
                     no-margin
                   >
                     <template #toggletip="{ close }">
-                      <div class="flex justify-between border-bottom">
+                      <div class="flex justify-between border-b">
                         <h5 class="fr-text--sm fr-my-0 fr-p-2v">
                           {{ $t("Label") }}
                         </h5>
@@ -293,7 +309,7 @@
               >
                 {{ $t("Ce jeu de données provient d'un portail externe.") }}
                 <CdataLink
-                  :to="dataset.harvest.remote_url"
+                  :to="dataset.harvest.remote_url as string"
                   rel="ugc nofollow noopener"
                   target="_blank"
                   external
@@ -331,12 +347,70 @@
           :dataset
         />
 
+        <div
+          v-if="dataset.access_type === 'restricted'"
+          class="container"
+        >
+          <SimpleBanner
+            type="pink"
+            class="p-4 flex justify-between items-center"
+          >
+            <div class="space-y-3.5">
+              <div>
+                <AdminBadge
+                  :icon="RiLockLine"
+                  size="xs"
+                  type="pink"
+                >
+                  {{ $t('Accès restreint') }}
+                </AdminBadge>
+              </div>
+              <p class="font-bold text-xl">
+                {{ $t('Ces données ne sont accessibles que sur habilitation') }}
+              </p>
+              <p
+                v-if="dataset.access_type_reason"
+                class="text-sm"
+              >
+                {{ dataset.access_type_reason }}
+              </p>
+              <p
+                v-else-if="category"
+                class="text-sm"
+              >
+                {{ category.label }}
+              </p>
+              <p
+                v-if="config.public.datasetRestrictedGuideUrl"
+                class="mb-0"
+              >
+                <AppLink
+                  :to="config.public.datasetRestrictedGuideUrl"
+                  external
+                >
+                  En savoir plus
+                </AppLink>
+              </p>
+            </div>
+            <div v-if="dataset.authorization_request_url">
+              <BrandedButton
+                color="secondary"
+                :icon="RiExternalLinkLine"
+                icon-right
+                :href="dataset.authorization_request_url"
+              >
+                {{ $t('Faire une demande d\'habilitation') }}
+              </BrandedButton>
+            </div>
+          </SimpleBanner>
+        </div>
+
         <FullPageTabs
           class="mt-12"
           :links="[
             {
-              label: $t('Fichiers'),
-              href: `/datasets/${route.params.did}/`,
+              label: dataset.access_type === 'open' ? $t('Fichiers') : $t('Fichiers publics'),
+              href: `/datasets/${route.params.did}`,
               count: dataset.resources.total,
             },
             {
@@ -381,6 +455,7 @@ import {
   SimpleBanner,
   DatasetQuality,
   isOrganizationCertified,
+  LoadingBlock,
   type Resource,
   BrandedButton,
   useFormatDate,
@@ -388,27 +463,41 @@ import {
   Toggletip,
   type TranslatedBadge,
   LabelTag,
+  AppLink,
+  MarkdownViewer,
+  useMetrics,
+  type DatasetMetrics,
+  TranslationT,
 } from '@datagouv/components-next'
 import {
   RiDeleteBinLine,
   RiExternalLinkFill,
+  RiExternalLinkLine,
   RiLockLine,
 } from '@remixicon/vue'
-import { TranslationT } from '@datagouv/components-next'
 import EditButton from '~/components/Buttons/EditButton.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
 import ReportModal from '~/components/Spam/ReportModal.vue'
 import type { PaginatedArray } from '~/types/types'
+import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
+import { useElementSize } from '@vueuse/core'
 
 const config = useRuntimeConfig()
 const route = useRoute()
 const { formatDate } = useFormatDate()
+const { t } = useTranslation()
 
 definePageMeta({
   keepScroll: true,
 })
+
+const sidebar = useTemplateRef('sidebar')
+const header = useTemplateRef('header')
+
+const { height: sidebarHeight } = useElementSize(sidebar)
+const { height: headerHeight } = useElementSize(header)
 
 const url = computed(() => `/api/2/datasets/${route.params.did}/`)
 const { data: dataset, status } = await useAPI<DatasetV2WithFullObject>(url, {
@@ -419,14 +508,18 @@ const { data: dataset, status } = await useAPI<DatasetV2WithFullObject>(url, {
   redirectOnSlug: 'did',
 })
 
-const title = computed(() => dataset.value?.title)
+const title = computed(() => t('Jeu de données {title} | {site}', { title: dataset.value?.title ?? '', site: config.public.title }))
+const robots = computed(() => dataset.value && dataset.value.archived ? 'noindex' : 'all')
+const description = computed(() => dataset.value?.description_short)
 
 useSeoMeta({
   title,
+  robots,
+  description,
 })
 
 const hideWarnings = computed(() => {
-  if (!dataset.value.harvest) return false
+  if (!dataset.value?.harvest) return false
   if (!dataset.value.harvest.backend) return false
 
   return config.public.harvestBackendsForHidingQuality.includes(
@@ -435,6 +528,7 @@ const hideWarnings = computed(() => {
 })
 
 const hasContactPointsWithSpecificRole = computed(() => {
+  if (!dataset.value) return false
   return dataset.value.contact_points.some(
     contactPoint => contactPoint.role !== 'contact',
   )
@@ -446,34 +540,34 @@ onMounted(async () => {
   await redirectLegacyHashes([
     {
       from: 'resources',
-      to: `/datasets/${route.params.did}/`,
+      to: `/datasets/${route.params.did}`,
       queryParam: 'resource_id',
     },
     {
       from: 'resource',
-      to: `/datasets/${route.params.did}/`,
+      to: `/datasets/${route.params.did}`,
       queryParam: 'resource_id',
     },
     {
       from: 'community-reuses',
-      to: `/datasets/${route.params.did}/reuses_and_dataservices/`,
+      to: `/datasets/${route.params.did}/reuses_and_dataservices`,
     },
     {
       from: 'discussions',
-      to: `/datasets/${route.params.did}/discussions/`,
+      to: `/datasets/${route.params.did}/discussions`,
       queryParam: 'discussion_id',
     },
     {
       from: 'discussion',
-      to: `/datasets/${route.params.did}/discussions/`,
+      to: `/datasets/${route.params.did}/discussions`,
       queryParam: 'discussion_id',
     },
     {
       from: 'community-resources',
-      to: `/datasets/${route.params.did}/community-resources/`,
+      to: `/datasets/${route.params.did}/community-resources`,
       queryParam: 'resource_id',
     },
-    { from: 'information', to: `/datasets/${route.params.did}/informations/` },
+    { from: 'information', to: `/datasets/${route.params.did}/informations` },
   ])
 })
 
@@ -490,52 +584,39 @@ const exploreUrl = computed(() => {
   return null
 })
 
-const datasetVisits = ref<Record<string, number>>({})
-const datasetDownloadsResources = ref<Record<string, number>>({})
 const { data: badgeTranslations } = await useAPI<Record<string, string>>(
   '/api/1/datasets/badges',
 )
 
 const badges = computed(() =>
-  dataset.value.badges.map<TranslatedBadge>(b => ({
+  (dataset.value?.badges ?? []).map<TranslatedBadge>(b => ({
     ...b,
-    label: badgeTranslations.value[b.kind],
+    label: badgeTranslations.value?.[b.kind] ?? '',
   })),
 )
 
-const datasetVisitsTotal = ref(0)
-const datasetDownloadsResourcesTotal = ref(0)
-
 const metricsSince = computed(() => {
+  if (!dataset.value) return config.public.metricsSince
   // max of the start of metrics computing and the creation of the dataset on the platform
   return [dataset.value.internal.created_at_internal, config.public.metricsSince].reduce((max, c) => c > max ? c : max)
 })
 
+const { getDatasetMetrics } = useMetrics()
+const datasetMetrics = ref<DatasetMetrics | null>(null)
+
 watchEffect(async () => {
   if (!dataset.value || !dataset.value.id) return
-  // Fetching last 12 months
-  const response = await fetch(
-    `${config.public.metricsApi}/api/datasets/data/?dataset_id__exact=${dataset.value.id}&metric_month__sort=desc&page_size=12`,
-  )
-  const page = await response.json()
+  datasetMetrics.value = await getDatasetMetrics(dataset.value.id)
+})
 
-  for (const {
-    metric_month,
-    monthly_visit,
-    monthly_download_resource,
-  } of page.data) {
-    datasetVisits.value[metric_month] = monthly_visit
-    datasetDownloadsResources.value[metric_month] = monthly_download_resource
-  }
-  // Fetching totals
-  if (page.data[0]) {
-    const totalResponse = await fetch(
-      `${config.public.metricsApi}/api/datasets_total/data/?dataset_id__exact=${dataset.value.id}`,
-    )
-    const totalPage = await totalResponse.json()
+const datasetVisits = computed(() => datasetMetrics.value?.visits ?? {})
+const datasetDownloadsResources = computed(() => datasetMetrics.value?.downloads ?? {})
+const datasetVisitsTotal = computed(() => datasetMetrics.value?.visitsTotal ?? 0)
+const datasetDownloadsResourcesTotal = computed(() => datasetMetrics.value?.downloadsTotal ?? 0)
 
-    datasetVisitsTotal.value = totalPage.data[0].visit
-    datasetDownloadsResourcesTotal.value = totalPage.data[0].download_resource
-  }
+const { data: categories } = await useAPI<Array<{ value: string, label: string }>>('/api/1/access_type/reason_categories')
+const category = computed(() => {
+  if (!dataset.value?.access_type_reason_category) return null
+  return categories.value?.find(c => c.value === dataset.value?.access_type_reason_category)
 })
 </script>

@@ -5,38 +5,50 @@
   >
     <div class="container space-y-5">
       <div class="space-y-2">
-        <div class="flex flex-col-reverse sm:flex-row gap-5 sm:items-center sm:justify-between">
+        <div class="flex flex-col-reverse sm:flex-row gap-5 items-start sm:items-center sm:justify-between">
           <h1 class="text-white font-extrabold text-5xl mb-0">
             {{ title }}
           </h1>
           <CdataLink
-            class="bg-[#0D0C4F]/20 fr-raw-link text-white font-medium text-lg px-5 py-3 rounded-4xl flex items-center gap-2"
+            class="bg-[#0D0C4F]/20 hover:bg-[#0D0C4F]/30 fr-raw-link text-white font-medium text-lg px-5 py-3 rounded-4xl flex justify-start items-start sm:items-center gap-2"
             :href="linkUrl"
           >
-            <RiInformation2Line class="size-6" />
+            <RiInformation2Line
+              class="size-6"
+              aria-hidden="true"
+            />
             <span>{{ linkLabel }}</span>
           </CdataLink>
-        </div>
-        <div class="italic font-spectral text-2xl text-white">
-          {{ subtitle }}
         </div>
       </div>
       <form
         method="GET"
         :action="searchUrl"
-        class="w-full flex rounded-t overflow-hidden"
       >
-        <input
-          name="q"
-          class="w-full text-2xl bg-white/80 border-b-4 border-white px-4 text-black placeholder:text-gray-plain"
-          :placeholder
+        <label
+          :for="id"
+          class="italic font-spectral text-2xl text-white"
         >
-        <button class="shrink-0 size-20 bg-white flex items-center justify-center">
-          <RiSearchLine
-            class="size-10"
-            :class="textColor"
-          />
-        </button>
+          {{ subtitle }}
+        </label>
+        <div class="w-full flex rounded-t overflow-hidden">
+          <input
+            :id="id"
+            name="q"
+            class="w-full text-2xl bg-white/80 border-b-4 border-white px-4 text-black placeholder:text-gray-plain"
+            :placeholder
+          >
+          <button
+            class="shrink-0 size-20 bg-white flex items-center justify-center"
+            :title="$t('Rechercher')"
+          >
+            <RiSearchLine
+              class="size-10"
+              :class="textColor"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </form>
       <slot />
     </div>
@@ -56,15 +68,17 @@ const props = defineProps<{
   linkUrl: string
 }>()
 
+const id = useId()
+
 const bgColor = computed(() => ({
-  primary: 'bg-primary',
-  green: 'bg-green-reuse',
-  purple: 'bg-purple-dataservice',
+  primary: 'bg-new-blue-illustration',
+  green: 'bg-new-green-illustration',
+  purple: 'bg-new-brown-illustration',
 }[props.color]))
 
 const textColor = computed(() => ({
-  primary: 'text-primary',
-  green: 'text-green-reuse',
-  purple: 'text-purple-dataservice',
+  primary: 'text-new-blue-illustration',
+  green: 'text-new-green-illustration',
+  purple: 'text-new-brown-illustration',
 }[props.color]))
 </script>

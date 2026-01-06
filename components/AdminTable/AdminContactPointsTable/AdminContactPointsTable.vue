@@ -51,11 +51,11 @@
             :title="$t('Éditer le point de contact')"
             size="lg"
             @open="newContactForm = contactPoint"
-            @close="newContactForm = null"
+            @close="newContactForm = { ...defaultContactForm, id: '' }"
           >
             <template #button="{ attrs, listeners }">
               <BrandedButton
-                color="secondary-softer"
+                color="tertiary"
                 :icon="RiPencilLine"
                 icon-only
                 size="xs"
@@ -63,9 +63,7 @@
                 keep-margins-even-without-borders
                 v-bind="attrs"
                 v-on="listeners"
-              >
-                {{ $t('Modifier') }}
-              </BrandedButton>
+              />
             </template>
             <form class="block space-y-4">
               <RequiredExplanation />
@@ -123,7 +121,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton } from '@datagouv/components-next'
+import { BrandedButton, toast } from '@datagouv/components-next'
 import type { ContactPoint, ContactPointRole, Organization } from '@datagouv/components-next'
 import { RiPencilLine } from '@remixicon/vue'
 import AdminBadge from '~/components/AdminBadge/AdminBadge.vue'
@@ -143,7 +141,6 @@ const emit = defineEmits<{
 const { $api } = useNuxtApp()
 
 const { t } = useTranslation()
-const { toast } = useToast()
 
 const { form: newContactForm, getFirstError, touch, validate } = useForm({
   ...defaultContactForm,

@@ -4,20 +4,21 @@
       <div class="fr-container">
         <div class="flex flex-wrap divide-y md:divide-y-0 md:divide-x divide-gray-default">
           <div class="w-full pb-6 md:pb-0 md:pr-[6%] md:w-2/3 flex flex-wrap">
-            <div class="flex-none flex items-center mr-5">
+            <div class="flex-none hidden sm:flex items-center mr-5">
               <NuxtImg
                 src="/illustrations/newspaper-black.svg"
+                aria-hidden="true"
                 loading="lazy"
                 width="71"
                 height="55"
               />
             </div>
             <div class="w-full !flex-none sm:!flex-1">
-              <div>
+              <div class="mb-4">
                 <p class="font-extrabold text-2xl text-gray-title leading-8 mb-1">
                   {{ $t("Abonnez-vous à notre lettre d'information") }}
                 </p>
-                <p class="mb-4">
+                <p class="hidden sm:block mb-4">
                   {{
                     $t("Pour ne rien manquer de l’actualité de {site} et de l’open data, inscrivez-vous à notre infolettre et suivez nos événements.",
                        { site: config.public.title })
@@ -36,7 +37,7 @@
                 <BrandedButton
                   color="secondary"
                   :title="$t(`Abonnez-vous à notre lettre d'information`)"
-                  href="/events/rentree-data-gouv/"
+                  href="/events/rentree-data-gouv"
                 >
                   {{ $t("Voir nos prochains évènements") }}
                 </BrandedButton>
@@ -57,7 +58,7 @@
                     href="https://www.linkedin.com/company/data-gouv-fr/"
                     target="_blank"
                   >
-                    <RiLinkedinBoxLine />
+                    <RiLinkedinBoxLine aria-hidden="true" />
                   </a>
                 </li>
                 <li>
@@ -67,7 +68,7 @@
                     href="https://social.numerique.gouv.fr/@datagouvfr"
                     target="_blank"
                   >
-                    <RiMastodonLine />
+                    <RiMastodonLine aria-hidden="true" />
                   </a>
                 </li>
                 <li>
@@ -77,7 +78,7 @@
                     href="https://bsky.app/profile/datagouvfr.bsky.social"
                     target="_blank"
                   >
-                    <RiBlueskyLine />
+                    <RiBlueskyLine aria-hidden="true" />
                   </a>
                 </li>
                 <li>
@@ -87,7 +88,7 @@
                     href="https://www.youtube.com/@data-gouv-fr"
                     target="_blank"
                   >
-                    <RiYoutubeLine />
+                    <RiYoutubeLine aria-hidden="true" />
                   </a>
                 </li>
                 <li>
@@ -97,7 +98,7 @@
                     href="https://github.com/datagouv/data.gouv.fr"
                     target="_blank"
                   >
-                    <RiGithubLine />
+                    <RiGithubLine aria-hidden="true" />
                   </a>
                 </li>
                 <li>
@@ -108,7 +109,7 @@
                     :external="true"
                     target="_blank"
                   >
-                    <RiRssLine />
+                    <RiRssLine aria-hidden="true" />
                   </CdataLink>
                 </li>
               </ul>
@@ -194,7 +195,7 @@
                     class="fr-footer__top-link"
                     :title="site && site.version ? $t('Version {version}', { version: site.version }) : undefined"
                   >
-                    {{ $t('Moteur open source : udata') }}
+                    {{ $t('Moteur open source : udata ({version})', { version: site?.version ?? '' }) }}
                   </a>
                 </li>
                 <li>
@@ -203,7 +204,7 @@
                     :title="config.public.commitId ? $t('Version {version}', { version: config.public.commitId }) : undefined"
                     class="fr-footer__top-link"
                   >
-                    {{ $t('Interface utilisateur de data.gouv.fr : cdata') }}
+                    {{ $t('Interface utilisateur de data.gouv.fr : cdata ({version})', { version: config.public.commitId }) }}
                   </a>
                 </li>
               </ul>
@@ -315,7 +316,7 @@ openDataLinks.push({ label: t('Portail des données européennes'), link: 'https
 
 const platformLinks: Array<Link> = [
   { label: t('Guides'), link: config.public.guidesUrl, external: true },
-  { label: t('Feuille de route et nouveautés'), link: '/pages/roadmap' },
+  { label: t('Feuille de route et nouveautés'), link: '/products/datagouv?tab=roadmap' },
   { label: t('Nous écrire'), link: '/support' },
   { label: t('Échangez avec la communauté'), link: config.public.forumUrl, external: true },
   { label: t('Statistiques'), link: '/dashboard' },
@@ -343,5 +344,5 @@ const networkLinks: Array<Link> = [
   { label: 'service-public.fr', link: 'https://www.service-public.fr' },
 ]
 
-const { data: site } = await useAPI<Site>('/api/1/site')
+const { data: site } = await useAPI<Site>('/api/1/site/')
 </script>

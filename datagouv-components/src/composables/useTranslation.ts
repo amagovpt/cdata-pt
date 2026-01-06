@@ -5,6 +5,8 @@ declare const useRequestHeader: ((header: string) => string | undefined) | undef
 
 export type TranslationOptions = Record<string, string | number>
 
+export type TranslationFunction = (key: string, options?: TranslationOptions | number) => string
+
 const PLACEHOLDER_REGEX = /\{(\w+)\}/g
 
 // Pre-register all available translation files at build time
@@ -18,7 +20,7 @@ function detectLanguage(): string {
     const header = useRequestHeader?.('accept-language')
     const acceptLanguage = header
     if (acceptLanguage) {
-      const primaryLang = acceptLanguage.split(',')[0]!.split('-')[0]!.toLowerCase()
+      const primaryLang = acceptLanguage.split(';')[0]!.split(',')[0]!.split('-')[0]!.toLowerCase()
       return primaryLang
     }
   }
@@ -136,7 +138,7 @@ export const useTranslation = () => {
   // Initialize translations if not already done.
   loadCurrentTranslations()
 
-  const t = (key: string, options?: TranslationOptions | number): string => {
+  const t: TranslationFunction = (key, options) => {
     let result = key
 
     if (typeof options == 'number') {

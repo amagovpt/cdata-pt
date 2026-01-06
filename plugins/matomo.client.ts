@@ -1,26 +1,26 @@
+import { getMatomo } from '@datagouv/components-next'
 import type { RouteLocationNormalizedGeneric } from 'vue-router'
 
-export interface MatomoTracker {
-  // https://developer.matomo.org/api-reference/tracking-javascript
-  enableLinkTracking(bool: boolean): void
-  setReferrerUrl(url: string): void
-  trackPageView(title?: string): void
-  trackEvent(category: string, action: string, name: string): void
-  trackSiteSearch(keyword: string, category: string, resultsCount: number): void
-  trackGoal(idGoal: number, revenue: number): void
-  trackLink(url: string, linkType: string): void
-  // More TODO
+declare global {
+  interface Window {
+    _paq?: Array<unknown[]>
+  }
+}
+
+const noopMatomo = {
+  trackPageView: () => {},
+  trackEvent: () => {},
 }
 
 export default defineNuxtPlugin({
   async setup(nuxtApp) {
     const _paq = (window._paq = window._paq || [])
-    if (!_paq) return {}
+    if (!_paq) return { provide: { matomo: noopMatomo } }
 
     let u = nuxtApp.$config.public.matomo.host
     const debug = nuxtApp.$config.public.matomo.debug
     const dryRun = nuxtApp.$config.public.matomo.dryRun
-    if (!u) return {}
+    if (!u) return { provide: { matomo: noopMatomo } }
 
     u = u.endsWith('/') ? u : u + '/'
     /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
@@ -46,19 +46,28 @@ export default defineNuxtPlugin({
         provide: {
           matomo: {
             trackPageView: (to: RouteLocationNormalizedGeneric, from: RouteLocationNormalizedGeneric) => trackPageView(to, from, debug, dryRun),
+            trackEvent: (category: string, action: string, name?: string) => trackEvent(category, action, name, debug, dryRun),
           },
         },
       }
     }
     catch {
-      return {}
+      return { provide: { matomo: noopMatomo } }
     }
   },
 })
 
-// inspired by https://github.com/AmazingDreams/vue-matomo/blob/master/src/index.js
-function getMatomo() {
-  return window?.Matomo?.getTracker() as MatomoTracker | undefined
+function trackEvent(category: string, action: string, name?: string, debug = false, dryRun = false) {
+  const matomo = getMatomo()
+  if (!matomo) {
+    if (debug) console.debug('[matomo] No matomo tracker found')
+    return
+  }
+  if (debug) console.debug(`[matomo] tracking event ${category} ${action} ${name ? name : ''}`)
+  if (dryRun) {
+    return
+  }
+  matomo.trackEvent(category, action, name)
 }
 
 function trackPageView(to: RouteLocationNormalizedGeneric, from: RouteLocationNormalizedGeneric, debug: boolean, dryRun: boolean) {

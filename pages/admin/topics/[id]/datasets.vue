@@ -46,7 +46,11 @@
       </div>
     </div>
 
-    <LoadingBlock :status>
+    <LoadingBlock
+      v-slot="{ data: pageData }"
+      :status
+      :data="pageData"
+    >
       <div v-if="pageData && pageData.total > 0">
         <AdminDatasetsTable
           :datasets="pageData ? pageData.data : []"
@@ -55,7 +59,7 @@
           <!-- <template #actions="{ dataset }">
             <BrandedButton
               icon-only
-              color="secondary-softer"
+              color="tertiary"
               keep-margins-even-without-borders
               :icon="RiDeleteBinLine"
               size="xs"
@@ -77,7 +81,7 @@
 
 <script setup lang="ts">
 import type { DatasetV2, TopicV2 } from '@datagouv/components-next'
-import { Pagination } from '@datagouv/components-next'
+import { LoadingBlock, Pagination } from '@datagouv/components-next'
 import AdminDatasetsTable from '~/components/AdminTable/AdminDatasetsTable/AdminDatasetsTable.vue'
 import type { PaginatedArray } from '~/types/types'
 

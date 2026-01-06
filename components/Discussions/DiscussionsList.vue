@@ -23,10 +23,10 @@
           }) }}
         </p>
         <BrandedButton
-          color="secondary-softer"
+          color="tertiary"
           keep-margins-even-without-borders
           :icon="RiCloseCircleLine"
-          :href="{ name: route.name, params: route.params, query: { ...route.query, discussion_id: undefined } }"
+          :href="hrefWithoutDiscussionId"
         >
           {{ $t("Voir toutes les discussions") }}
         </BrandedButton>
@@ -96,7 +96,11 @@
         @close="newDiscussion = false"
       />
 
-      <LoadingBlock :status>
+      <LoadingBlock
+        v-slot="{ data: pageData }"
+        :status
+        :data="pageData"
+      >
         <div
           v-if="pageData && pageData.total > 0"
           class="space-y-5"
@@ -151,7 +155,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Pagination, SimpleBanner, TranslationT } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, Pagination, SimpleBanner, TranslationT } from '@datagouv/components-next'
 import { RiAddLine, RiCloseCircleLine, RiInformationLine, RiSearchLine } from '@remixicon/vue'
 import { refDebounced } from '@vueuse/core'
 import NewDiscussionForm from './NewDiscussionForm.vue'
@@ -184,7 +188,6 @@ const newDiscussion = ref(false)
 
 function resetFilters() {
   q.value = ''
-  qDebounced.value = ''
 }
 
 function showDiscussionForm() {
@@ -239,6 +242,10 @@ const { data: pageData, status, refresh } = await useAPI<PaginatedArray<Thread>>
 const route = useRoute()
 const { $api } = useNuxtApp()
 const selectedDiscussion = ref<Thread | null>(null)
+const hrefWithoutDiscussionId = computed(() => {
+  const { discussion_id: _, ...queryWithoutDiscussionId } = route.query
+  return { name: route.name ?? undefined, params: route.params, query: queryWithoutDiscussionId }
+})
 const selectedDiscussionBanner = useTemplateRef('selectedDiscussionBannerRef')
 watchEffect(async () => {
   if ('discussion_id' in route.query && route.query.discussion_id) {

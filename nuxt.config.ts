@@ -17,10 +17,10 @@ export default defineNuxtConfig({
   app: {
     head: {
       bodyAttrs: {
-        class: 'datagouv-components',
+        class: 'datagouv-components font-marianne',
       },
       link: [
-        { rel: 'shortcut icon', href: '/nuxt_images/favicon.png' },
+        { rel: 'shortcut icon', href: '/nuxt_images/favicon.svg', type: 'image/svg+xml' },
       ],
     },
   },
@@ -33,6 +33,7 @@ export default defineNuxtConfig({
   site: {
     url: 'https://www.data.gouv.fr',
     name: 'data.gouv.fr',
+    trailingSlash: false,
   },
 
   appConfig: {
@@ -53,6 +54,7 @@ export default defineNuxtConfig({
       banner: undefined,
 
       title: 'data.gouv.fr',
+      description: 'Plateforme ouverte des données publiques françaises : téléchargez, partagez et réutilisez les données ouvertes de l\'État et des collectivités',
       apiBase: 'http://dev.local:7000',
       frontBase: 'http://dev.local:3000',
       metricsApi: 'https://metric-api.data.gouv.fr',
@@ -79,6 +81,7 @@ export default defineNuxtConfig({
         name: 'demo.data.gouv.fr',
       },
       schemaPublishingUrl: 'https://publier.etalab.studio/fr',
+      enableStructuredDatasetForm: true,
       schemasSite: {
         url: 'https://schema.data.gouv.fr/',
         name: 'schema.data.gouv.fr',
@@ -98,9 +101,9 @@ export default defineNuxtConfig({
       reusesOnboardingUsecases: 'https://www.data.gouv.fr/pages/onboarding/liste_cas_usage/',
       dataservicesOnboarding: 'https://guides.data.gouv.fr/guide-data.gouv.fr/api/outils-pour-les-administrations',
 
-      homepagePublishDatasetOnboarding: '/pages/onboarding/producteurs',
-      homepagePublishReuseOnboarding: '/pages/onboarding/reutilisateurs',
-      homepageAboutUs: '/pages/about/a-propos_data-gouv',
+      homepagePublishDatasetOnboarding: '/producteurs',
+      homepagePublishReuseOnboarding: '/reutilisateurs',
+      homepageAboutUs: '/a-propos',
       homepageExplore: 'https://explore.data.gouv.fr',
       homepageRightNow: {
         title: 'Données relatives aux Énergies',
@@ -118,9 +121,11 @@ export default defineNuxtConfig({
 
       datasetPublishingGuideUrl: 'https://guides.data.gouv.fr/publier-des-donnees/guide-qualite/ameliorer-la-qualite-dun-jeu-de-donnees-en-continu/ameliorer-le-score-de-qualite-des-metadonnees',
       datasetQualityGuideUrl: 'https://guides.data.gouv.fr/guides-open-data/guide-qualite/ameliorer-la-qualite-dun-jeu-de-donnees-en-continu/ameliorer-le-score-de-qualite-des-metadonnees',
+      datasetRestrictedGuideUrl: 'https://guides.data.gouv.fr/guides-open-data/guide-juridique/producteurs-de-donnees/quelles-sont-les-obligations',
       dataSearchFeedbackFormUrl: 'https://tally.so/r/mDKv1N',
       forumUrl: 'https://forum.data.gouv.fr/',
       generateShortDescriptionFeedbackUrl: 'https://tally.so/r/wbbRxo',
+      generateTagsFeedbackUrl: 'https://tally.so/r/w80JNP',
       publishingDatasetFeedbackUrl: 'https://tally.so/r/nGo0yO',
       publishingDataserviceFeedbackUrl: 'https://tally.so/r/w2J7lL',
       publishingReuseFeedbackUrl: 'https://tally.so/r/mV98y6',
@@ -194,10 +199,14 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // @ts-expect-error ssr option is valid but not in Nuxt types (see https://github.com/nuxt/nuxt/issues/15199)
     '/*/organizations/': { ssr: true },
+    // @ts-expect-error ssr option is valid but not in Nuxt types
     '/*/posts/': { ssr: true },
+    // @ts-expect-error ssr option is valid but not in Nuxt types
     '/*/posts/**': { ssr: true },
     // Admin dashboard renders only on server-side
+    // @ts-expect-error ssr option is valid but not in Nuxt types
     '/*/admin/**': { ssr: true },
   },
 
@@ -219,9 +228,33 @@ export default defineNuxtConfig({
 
   vite: {
     assetsInclude: ['**/*.md'],
+    optimizeDeps: {
+      // Some `@datagouv/components-next` dependencies aren't scanned by Vite dev server.
+      // It must optimized them to be able to handle commonjs dependencies.
+      // See https://vite.dev/guide/dep-pre-bundling.html#customizing-the-behavior
+      include: [
+        'debug',
+        'extend',
+        'highlight.js',
+        'rehype-highlight',
+        'swagger-ui-dist',
+        'unist-util-find',
+        'unist-util-find-all-between',
+        'vue',
+        'vue-router',
+        'maplibre-gl',
+        'geopf-extensions-openlayers',
+        'vue3-xml-viewer',
+      ],
+      // `@datagouv/components-next` shouldn't be optimize otherwise its vue instance is not the same
+      // as the one used in udata-front-kit. This cause errors with the `provide` / `inject` functions
+      // used for the components configuration.
+      exclude: ['@datagouv/components-next'],
+    },
     css: {
       preprocessorOptions: {
         scss: {
+          // @ts-expect-error api option is valid for sass-embedded but not in Vite types
           api: 'modern-compiler',
         },
       },
@@ -261,7 +294,6 @@ export default defineNuxtConfig({
     cacheMaxAgeSeconds: 3600, // 1 hour
     sitemaps: {
       content: {
-        includeGlobalSources: true,
         includeAppSources: true,
         exclude: ['/admin/**'],
       },

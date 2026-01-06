@@ -8,12 +8,11 @@
         color="secondary"
         size="xs"
         :icon="RiFlagLine"
+        :title="$t('Signalement')"
         icon-only
         v-bind="attrs"
         v-on="listeners"
-      >
-        {{ $t('Signalement') }}
-      </BrandedButton>
+      />
     </template>
 
     <TranslationT
@@ -27,7 +26,6 @@
       <template #terms>
         <CdataLink
           to="/pages/legal/cgu/"
-          external
         >
           {{ $t("nos modalités d'utilisation") }}
         </CdataLink>
@@ -41,7 +39,6 @@
         {{ $t("Merci de ne signaler qu’en cas d’inquiétude sérieuse.") }}
         <CdataLink
           to="/pages/legal/cgu/"
-          external
         >
           {{ $t("Voir nos modalités d'utilisation.") }}
         </CdataLink>
@@ -104,11 +101,12 @@
 <script setup lang="ts">
 import { RiFlagLine } from '@remixicon/vue'
 import { BrandedButton, SimpleBanner, TranslationT } from '@datagouv/components-next'
+import type { ReportReason, ReportSubject } from '@datagouv/components-next'
 import SelectGroup from '../Form/SelectGroup/SelectGroup.vue'
 import CdataLink from '../CdataLink.vue'
 
 const props = defineProps<{
-  subject: { id: string, class: string }
+  subject: ReportSubject
 }>()
 const emit = defineEmits<{
   (e: 'reported'): void
@@ -127,9 +125,9 @@ const { form, getFirstError, getFirstWarning } = useForm({
   message: [required()],
 })
 
-const reasons = ref([] as Array<{ label: string, value: string }>)
+const reasons = ref([] as Array<ReportReason>)
 onMounted(async () => {
-  reasons.value = await $api<Array<{ label: string, value: string }>>('/api/1/reports/reasons/')
+  reasons.value = await $api<Array<ReportReason>>('/api/1/reports/reasons/')
 })
 
 const send = async () => {

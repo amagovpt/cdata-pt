@@ -9,26 +9,37 @@
         <div class="w-full sm:w-auto flex flex-col sm:flex-row gap-5 items-center">
           <CdataLink
             v-if="lastPost"
-            class="flex items-center space-x-2.5 w-full sm:max-w-[340px] px-3 py-0.5 fr-raw-link text-primary border  border-primary rounded-lg bg-white"
-            :to="`/posts/${lastPost.slug}`"
+            class="flex items-center space-x-2.5 w-full sm:max-w-[340px] px-3 py-0.5 fr-raw-link text-new-primary border border-new-primary rounded-lg bg-white"
+            :to="lastPost.page"
           >
-            <RiBardLine class="size-4 shrink-0" />
+            <RiBardLine
+              aria-hidden="true"
+              class="size-4 shrink-0"
+            />
             <span class="truncate"><span class="font-bold">{{ $t('Actualités') }}</span><span>&nbsp;: {{ lastPost.name }}</span></span>
           </CdataLink>
           <CdataLink
             v-if="config.public.homepageRightNow"
-            class="flex items-center space-x-2.5 w-full sm:max-w-[340px] px-3 py-0.5 fr-raw-link text-primary border  border-primary rounded-lg bg-white"
+            class="flex items-center space-x-2.5 w-full sm:max-w-[340px] px-3 py-0.5 fr-raw-link text-new-primary border border-new-primary rounded-lg bg-white"
             :to="config.public.homepageRightNow.url"
           >
-            <RiBardLine class="size-4 shrink-0" />
-            <span class="truncate"><span class="font-bold">{{ $t('En ce moment') }}</span><span>&nbsp;: {{ config.public.homepageRightNow.title }}</span></span>
+            <RiBardLine
+              aria-hidden="true"
+              class="size-4 shrink-0"
+            />
+            <span class="truncate">
+              <span class="font-bold">
+                {{ $t('En ce moment') }}
+              </span>
+              <span>&nbsp;: {{ config.public.homepageRightNow.title }}</span>
+            </span>
           </CdataLink>
         </div>
         <div class="space-y-4">
-          <h1 class="text-6xl font-extrabold text-primary text-center">
+          <h1 class="text-6xl font-extrabold text-new-primary text-center">
             {{ $t('La plateforme des données publiques françaises') }}
           </h1>
-          <p class="font-spectral italic text-2xl text-center text-primary">
+          <p class="font-spectral italic text-2xl text-center text-new-primary">
             {{ $t('Utilisez, partagez et améliorez les données publiques') }}
           </p>
         </div>
@@ -36,13 +47,15 @@
           <BrandedButton
             href="/datasets"
             class="w-full sm:w-auto"
+            @click="$matomo.trackEvent('Homepage', `Découvrir les données`, 'Bouton : découvrez les jeux de données')"
           >
             {{ $t('Découvrez les jeux de données') }}
           </BrandedButton>
           <BrandedButton
             href="/reuses"
-            color="primary-soft"
+            color="secondary"
             class="w-full sm:w-auto"
+            @click="$matomo.trackEvent('Homepage', `Découvrir les réutilisation`, 'Bouton : explorez les réutilisations de données')"
           >
             {{ $t('Explorez les réutilisations de données') }}
           </BrandedButton>
@@ -54,6 +67,7 @@
         <div class="w-full max-w-lg space-y-8">
           <div class="space-y-2">
             <nuxt-img
+              aria-hidden="true"
               src="/illustrations/dataset.svg"
               class="h-16 grayscale"
             />
@@ -107,7 +121,7 @@
             </BrandedButton>
             <BrandedButton
               :href="config.public.homepagePublishDatasetOnboarding"
-              color="primary-soft"
+              color="secondary"
               class="w-full sm:w-auto"
             >
               {{ $t('Comment publier des données ?') }}
@@ -124,6 +138,7 @@
             src="/nuxt_images/homepage/datasets.png"
             srcset="/nuxt_images/homepage/datasets.png, /nuxt_images/homepage/datasets@2x.png 2x, /nuxt_images/homepage/datasets@3x.png 3x"
             class="w-full sm:-mb-16"
+            alt=""
           />
         </figure>
       </div>
@@ -136,6 +151,7 @@
             src="/nuxt_images/homepage/reuses.png"
             srcset="/nuxt_images/homepage/reuses.png, /nuxt_images/homepage/reuses@2x.png 2x, /nuxt_images/homepage/reuses@3x.png 3x"
             class="w-full"
+            alt=""
           />
         </figure>
       </div>
@@ -145,6 +161,7 @@
             <nuxt-img
               src="/illustrations/discussion.svg"
               class="h-16 grayscale"
+              aria-hidden="true"
             />
             <h2 class="text-3xl text-gray-title font-extrabold">
               {{ $t('Une communauté dynamique et engagée') }}
@@ -196,7 +213,7 @@
             </BrandedButton>
             <BrandedButton
               :href="config.public.homepagePublishReuseOnboarding"
-              color="primary-soft"
+              color="secondary"
               class="w-full sm:w-auto"
             >
               {{ $t('Comment réutiliser des données ?') }}
@@ -208,10 +225,10 @@
     <section class="bg-gray-dark text-white">
       <div class="max-w-7xl mx-auto px-6 py-16 space-y-8">
         <div>
-          <h2 class="text-3xl font-normal mb-0">
+          <h2 class="text-white text-3xl font-normal mb-0">
             {{ $t('La mission {site}', { site: config.public.title }) }}
           </h2>
-          <h3 class="text-3xl mb-0 font-extrabold">
+          <h3 class="text-white text-3xl mb-0 font-extrabold">
             {{ $t('Simplifier l’accès aux données publiques') }}
           </h3>
         </div>
@@ -240,6 +257,7 @@
               <component
                 :is="icon"
                 class="size-6"
+                aria-hidden="true"
               />
               <p class="text-2xl font-bold mb-0">
                 {{ label }}
@@ -257,7 +275,7 @@
           </BrandedButton>
         </div>
         <div class="space-y-8">
-          <h3 class="text-3xl font-extrabold">
+          <h3 class="text-white text-3xl font-extrabold">
             {{ $t('Produire de l’information à partir des données') }}
           </h3>
           <div>
@@ -277,6 +295,7 @@
                   :src="`/nuxt_images/homepage/${exploration.image}.png`"
                   :srcset="`/nuxt_images/homepage/${exploration.image}.png, /nuxt_images/homepage/${exploration.image}@2x.png 2x`"
                   class="w-full h-[300px] object-cover"
+                  alt=""
                 />
                 <div class="p-4 space-y-2.5">
                   <p class="text-sm uppercase font-bold text-gray-medium">
@@ -289,10 +308,13 @@
                     <CdataLink
                       :to="exploration.url"
                       external
-                      class="inline-flex items-center text-primary space-x-1"
+                      class="inline-flex items-center text-new-primary space-x-1"
                     >
                       <span>{{ $t('En savoir plus') }}</span>
-                      <RiArrowRightLine class="size-3" />
+                      <RiArrowRightLine
+                        aria-hidden="true"
+                        class="size-3"
+                      />
                     </CdataLink>
                   </div>
                 </div>
@@ -311,7 +333,7 @@
           </BrandedButton>
         </div>
         <div class="space-y-8">
-          <h3 class="text-3xl font-extrabold">
+          <h3 class="text-white text-3xl font-extrabold">
             {{ $t('Fédérer un écosystème') }}
           </h3>
           <div>
@@ -328,7 +350,7 @@
                 :key="platform.name"
                 class="relative bg-gray-disabled p-4 space-y-2 hover:bg-gray-plain"
               >
-                <h5 class="text-xl">
+                <h5 class="text-white text-xl">
                   <CdataLink
                     :to="platform.url"
                     external
@@ -384,6 +406,7 @@
             v-if="lastPost.image"
             :src="lastPost.image"
             class="sm:col-span-5"
+            alt=""
           >
           <div class="sm:col-span-7 flex flex-col justify-center space-y-8">
             <div class="space-y-2">
@@ -405,7 +428,7 @@
                 {{ $t("Consulter l'article") }}
               </BrandedButton>
               <BrandedButton
-                color="primary-soft"
+                color="secondary"
                 href="/posts"
                 class="w-full sm:w-auto"
               >
@@ -432,8 +455,8 @@ const config = useRuntimeConfig()
 const { t } = useTranslation()
 const { formatDate } = useFormatDate()
 
-const { data: posts } = await useAPI<PaginatedArray<Post>>('/api/1/posts')
-const { data: site } = await useAPI<Site>('/api/1/site')
+const { data: posts } = await useAPI<PaginatedArray<Post>>('/api/1/posts/')
+const { data: site } = await useAPI<Site>('/api/1/site/')
 
 const lastPost = computed(() => {
   if (!posts.value || !posts.value.data.length) return null
@@ -456,6 +479,8 @@ const reusesMetrics = computed(() => {
   ]
 })
 
-const heroImages = config.public.homepageHeroImages
+// Cannot send arrays in .env so we support sending a single string for a single image (for E2E testing snapshots)s
+const heroImages = Array.isArray(config.public.homepageHeroImages) ? config.public.homepageHeroImages : [config.public.homepageHeroImages]
+
 const randomHeroImage = heroImages[Math.floor(Math.random() * heroImages.length)]
 </script>

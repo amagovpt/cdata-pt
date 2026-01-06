@@ -1,6 +1,6 @@
 <template>
   <fieldset
-    class="fr-fieldset"
+    class="fr-fieldset min-w-0"
     :aria-labelledby="mainLabel ? legendId : undefined"
   >
     <legend
@@ -27,7 +27,7 @@
           class="shrink-0"
         >
           <BrandedButton
-            color="primary-softer"
+            color="tertiary"
             :title="t('Faites glisser pour déplacer ce contenu')"
             :icon="RiDraggable"
             size="lg"
@@ -40,7 +40,7 @@
         />
         <div class="shrink-0">
           <BrandedButton
-            color="primary-softer"
+            color="tertiary"
             :title="t('Supprimer {objectType}', { objectType: theLabel })"
             :icon="RiDeleteBinLine"
             size="lg"
@@ -160,7 +160,7 @@ watch(selectedSuggest, async () => {
       objectsByIds.value[object.id] = await props.fetch(object.id)
     }
   }
-}, { immediate: true })
+}, { immediate: true, deep: true })
 
 const selected = computed<Array<T | TSuggest>>(() => {
   return selectedSuggest.value.map((datasetSuggest) => {

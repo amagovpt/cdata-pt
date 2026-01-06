@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.55.1-noble
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
       options: --user 1001
 
     services:
@@ -33,7 +33,7 @@ jobs:
         with:
           repository: opendatateam/udata
           path: udata
-          ref: master
+          ref: main
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
@@ -41,20 +41,27 @@ jobs:
           python-version: "3.11"
           working-directory: udata
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: "npm"
-          cache-dependency-path: package-lock.json
+          cache: "pnpm"
+          cache-dependency-path: pnpm-lock.yaml
+
+      # - name: Install Node.js dependencies for @datagouv/components
+      #   working-directory: datagouv-components
+      #   run: pnpm install
 
       - name: Install Node.js dependencies for cdata
-        run: npm ci
+        run: pnpm install
 
       - name: Install Python dependencies for udata
         working-directory: udata
         run: |
-          uv sync --frozen --extra dev
+          uv sync --frozen
 
       - name: Configure udata
         working-directory: udata
@@ -67,6 +74,8 @@ jobs:
           SECRET_KEY = 'test-secret-key-for-ci'
           SEND_MAIL = False
           SERVER_NAME = 'localhost:7000'
+          CDATA_BASE_URL="http://localhost:3000"
+
           CACHE_TYPE = 'null'
           DEFAULT_LANGUAGE = 'fr'
 
@@ -117,13 +126,13 @@ jobs:
       - name: Build and start cdata
         env:
           NUXT_PUBLIC_API_BASE: http://localhost:7000
-          NUXT_PUBLIC_HOMEPAGE_HERO_IMAGES: "['hero_15.png']"
+          NUXT_PUBLIC_HOMEPAGE_HERO_IMAGES: "hero_15.png"
         run: |
           # Build cdata
-          npm run build
+          pnpm run build
 
           # Start cdata server in background
-          PORT=3000 npm run preview > cdata.log 2>&1 &
+          PORT=3000 pnpm run preview > cdata.log 2>&1 &
 
           # Wait for cdata to be ready
           timeout 90 bash -c 'until curl -f http://localhost:3000; do sleep 2; done'
@@ -133,7 +142,7 @@ jobs:
         env:
           BASE_URL: http://localhost:3000
           CI: true
-        run: npm run test:e2e
+        run: pnpm run test:e2e
 
       - name: Kill udata server
         if: always()
@@ -156,7 +165,7 @@ jobs:
         if: always()
         with:
           name: playwright-screenshots
-          path: screenshot.png
+          path: tests/*-snapshots/
           retention-days: 7
 
       - name: Upload Playwright report

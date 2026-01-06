@@ -65,9 +65,16 @@
           :state="accordionState('description_short')"
         >
           <div class="prose prose-neutral m-0">
-            <p class="fr-m-0">
-              {{ $t(`La description courte présente votre jeu de données en une ou deux phrases. Elle aide les utilisateurs à comprendre rapidement ce qu'il contient et améliore sa visibilité dans les recherches.`) }}<br>
-              {{ $t(`Une première version peut être générée automatiquement si vous avez déjà rempli le titre et une description d'au moins {min} caractères, puis adaptée selon vos besoins.`, { min: DESCRIPTION_MIN_LENGTH }) }}<br>
+            <p class="m-0">
+              {{ $t(`La description courte présente votre jeu de données en une ou deux phrases. Elle aide les utilisateurs à comprendre rapidement ce qu'il contient et améliore sa visibilité dans les recherches.`) }}
+            </p>
+            <p class="fr-mt-3v font-bold">
+              {{ $t("Suggestions automatiques") }}
+            </p>
+            <p class="m-0">
+              {{ $t(`Une première version peut être générée automatiquement si vous avez déjà rempli le titre et une description d'au moins {min} caractères, puis adaptée selon vos besoins.`, { min: DESCRIPTION_MIN_LENGTH }) }}
+            </p>
+            <p class="m-0">
               <CdataLink
                 to="https://guides.data.gouv.fr/autres-ressources-utiles/notre-approche-de-lintelligence-artificielle-sur-data.gouv.fr"
                 target="_blank"
@@ -82,9 +89,25 @@
           :title="$t('Mettre des mots-clés')"
           :state="accordionState('tags')"
         >
-          <p class="fr-m-0">
-            {{ $t("Les mots clés caractérisent votre jeu de données. Ils sont publics et apportent un meilleur référencement du jeu de données lors d’une recherche utilisateur.") }}
-          </p>
+          <div class="prose prose-neutral m-0">
+            <p class="m-0">
+              {{ $t("Les mots-clés décrivent votre jeu de données et facilitent sa découverte. Ils améliorent son référencement dans le moteur de recherche et aident les utilisateurs à retrouver plus facilement les données qui les intéressent.") }}
+            </p>
+            <p class="fr-mt-3v font-bold">
+              {{ $t("Suggestions automatiques") }}
+            </p>
+            <p class="m-0">
+              {{ $t("Des mots-clés peuvent vous être proposés automatiquement en fonction du contenu de votre jeu de données. Vous pouvez les accepter, les modifier ou les supprimer.") }}
+            </p>
+            <p class="m-0">
+              <CdataLink
+                to="https://guides.data.gouv.fr/autres-ressources-utiles/notre-approche-de-lintelligence-artificielle-sur-data.gouv.fr"
+                target="_blank"
+              >
+                {{ $t(`L'IA se base uniquement sur les informations que vous avez fournies et peut parfois se tromper : relisez toujours la proposition avant de valider.`) }}
+              </CdataLink>
+            </p>
+          </div>
         </Accordion>
         <Accordion
           :id="selectLicenseAccordionId"
@@ -317,22 +340,16 @@
                 v-else
                 type="button"
                 color="primary"
-                :disabled="isGeneratingDescriptionShort"
+                :icon="RiSparklingLine"
+                :loading="isGeneratingDescriptionShort"
                 @click="handleAutoCompleteDescriptionShort"
               >
-                <div class="flex items-center space-x-2">
-                  <RiSparklingLine
-                    v-if="!isGeneratingDescriptionShort"
-                    class="size-4"
-                    aria-hidden="true"
-                  />
-                  <span v-if="isGeneratingDescriptionShort">{{ $t('Suggestion en cours...') }}</span>
-                  <span v-else>{{ $t('Suggérer une description courte') }}</span>
-                  <RiLoader5Line
-                    v-if="isGeneratingDescriptionShort"
-                    class="size-4 animate-spin text-primary"
-                  />
-                </div>
+                <template v-if="isGeneratingDescriptionShort">
+                  {{ $t('Suggestion en cours...') }}
+                </template>
+                <template v-else>
+                  {{ $t('Suggérer une description courte') }}
+                </template>
               </BrandedButton>
               <CdataLink
                 v-if="config.public.generateShortDescriptionFeedbackUrl"
@@ -355,6 +372,46 @@
               :error-text="getFirstError('tags')"
               :warning-text="getFirstWarning('tags')"
             />
+            <div class="flex items-center gap-4 mt-2 mb-3">
+              <Tooltip v-if="!canGenerateTags && form.tags.length >= MAX_TAGS_NB">
+                <BrandedButton
+                  type="button"
+                  color="primary"
+                  :icon="RiSparklingLine"
+                  :loading="isGeneratingTags"
+                  :disabled="true"
+                >
+                  {{ $t('Suggérer des mots clés') }}
+                </BrandedButton>
+                <template #tooltip>
+                  {{ $t('Vous avez déjà {count} mots-clés. Le maximum recommandé est de {max}.', { count: form.tags.length, max: MAX_TAGS_NB }) }}
+                </template>
+              </Tooltip>
+              <BrandedButton
+                v-else
+                type="button"
+                color="primary"
+                :icon="RiSparklingLine"
+                :loading="isGeneratingTags"
+                :disabled="!canGenerateTags"
+                @click="handleAutoCompleteTags(MAX_TAGS_NB)"
+              >
+                <template v-if="isGeneratingTags">
+                  {{ $t('Suggestion en cours...') }}
+                </template>
+                <template v-else>
+                  {{ $t('Suggérer des mots clés') }}
+                </template>
+              </BrandedButton>
+              <CdataLink
+                v-if="config.public.generateTagsFeedbackUrl"
+                :to="config.public.generateTagsFeedbackUrl"
+                target="_blank"
+                class="text-sm text-gray-medium"
+              >
+                {{ $t('Comment avez-vous trouvé cette suggestion ?') }}
+              </CdataLink>
+            </div>
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
@@ -362,7 +419,35 @@
               {{ getFirstWarning("tags") }}
             </SimpleBanner>
           </LinkedToAccordion>
+        </fieldset>
+        <fieldset
+          class="fr-fieldset"
+          aria-labelledby="description-legend"
+        >
+          <legend
+            id="description-legend"
+            class="fr-fieldset__legend"
+          >
+            <h2 class="text-sm font-bold uppercase mb-0">
+              {{ t("Accès") }}
+            </h2>
+          </legend>
+
           <LinkedToAccordion
+            class="fr-fieldset__element"
+            :accordion="accessTypeAccordionId"
+            @blur="touch('access_type')"
+          >
+            <AccessTypeForm
+              v-model="form"
+              :get-first-warning
+              :get-first-error
+              disallow-open-with-account
+            />
+          </LinkedToAccordion>
+
+          <LinkedToAccordion
+            v-if="form.access_type === 'open'"
             class="fr-fieldset__element"
             :accordion="selectLicenseAccordionId"
             @blur="touch('license')"
@@ -374,7 +459,7 @@
               :placeholder="t('Sélectionnez une licence')"
               :display-value="(option) => option.title"
               :multiple="false"
-              :group-by="(option) => option.group"
+              :group-by="(option) => 'group' in option ? option.group : ''"
               :error-text="getFirstError('license')"
               :warning-text="getFirstWarning('license')"
             >
@@ -383,7 +468,7 @@
                   <div class="flex items-center justify-between space-x-2">
                     <div>{{ option.title }}</div>
                     <div
-                      v-if="option.code"
+                      v-if="'code' in option && option.code"
                       class="font-mono  px-2 py-1 border border-transparent text-xs"
                       :class="{ 'bg-gray-100': ! active, 'border-white': active }"
                     >
@@ -391,24 +476,24 @@
                     </div>
                   </div>
                   <div
-                    v-if="option.recommended || option.description"
+                    v-if="('recommended' in option && option.recommended) || ('description' in option && option.description)"
                     class="flex items-center justify-between space-x-2"
                     :class="{
                       'text-gray-500': !active,
                     }"
                   >
                     <div
-                      v-if="option.recommended"
+                      v-if="'recommended' in option && option.recommended"
                       class="flex items-center space-x-1"
                     >
                       <RiStarFill
                         class="self-center size-3 "
-                        :class="{ 'text-primary': !active }"
+                        :class="{ 'text-new-primary': !active }"
                         aria-hidden="true"
                       />
                       <span>{{ t('Recommandée') }}</span>
                     </div>
-                    <div v-if="option.description">
+                    <div v-if="'description' in option && option.description">
                       {{ option.description }}
                     </div>
                   </div>
@@ -458,7 +543,7 @@
             <BrandedButton
               class="mt-4"
               type="button"
-              color="primary-soft"
+              color="secondary"
               size="xs"
               :icon="RiAddLine"
               @click="form.contact_points.push({ ...defaultContactForm })"
@@ -491,7 +576,7 @@
               :placeholder="$t('Recherchez une fréquence…')"
               :get-option-id="(frequency) => frequency.label"
               :display-value="(frequency) => frequency.label"
-              :options="frequencies"
+              :options="frequencies ?? []"
               :multiple="false"
               :required="true"
               :error-text="getFirstError('frequency')"
@@ -616,7 +701,7 @@
                   :placeholder="$t('Chercher une granularité…')"
                   :get-option-id="(granularity) => granularity.id"
                   :display-value="(granularity) => granularity.name"
-                  :options="granularities"
+                  :options="granularities ?? []"
                   :multiple="false"
 
                   :error-text="getFirstError('spatial_granularity')"
@@ -661,17 +746,16 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Tooltip } from '@datagouv/components-next'
+import { BrandedButton, Tooltip, DESCRIPTION_SHORT_MAX_LENGTH, DESCRIPTION_MIN_LENGTH } from '@datagouv/components-next'
 import { SimpleBanner, type Frequency, type License } from '@datagouv/components-next'
-import { RiAddLine, RiStarFill, RiLoader5Line, RiSparklingLine } from '@remixicon/vue'
+import { RiAddLine, RiStarFill, RiSparklingLine } from '@remixicon/vue'
 import { computed } from 'vue'
 import Accordion from '~/components/Accordion/Accordion.global.vue'
 import AccordionGroup from '~/components/Accordion/AccordionGroup.global.vue'
 import ToggleSwitch from '~/components/Form/ToggleSwitch.vue'
 import ProducerSelect from '~/components/ProducerSelect.vue'
 import SearchableSelect from '~/components/SearchableSelect.vue'
-import type { DatasetForm, EnrichedLicense, SpatialGranularity, SpatialZone } from '~/types/types'
-import { DESCRIPTION_SHORT_MAX_LENGTH, DESCRIPTION_MIN_LENGTH } from '@datagouv/components-next'
+import type { DatasetForm, EnrichedLicense, SpatialGranularity, SpatialZone, Tag } from '~/types/types'
 
 const datasetForm = defineModel<DatasetForm>({ required: true })
 
@@ -689,6 +773,8 @@ const emit = defineEmits<{
 const { t } = useTranslation()
 const config = useRuntimeConfig()
 
+const MAX_TAGS_NB = 5
+
 const user = useMe()
 const isGlobalAdmin = computed(() => isAdmin(user.value))
 
@@ -697,6 +783,7 @@ const addAcronymAccordionId = useId()
 const writeAGoodDescriptionAccordionId = useId()
 const writeAGoodDescriptionShortAccordionId = useId()
 const useTagsAccordionId = useId()
+const accessTypeAccordionId = useId()
 const selectLicenseAccordionId = useId()
 const contactPointAccordionId = useId()
 const chooseFrequencyAccordionId = useId()
@@ -711,10 +798,10 @@ const { data: allLicenses } = await useAPI<Array<License>>('/api/1/datasets/lice
 
 // Merge some information between database (all licenses) and config (selectable license, some recommanded, codes…)
 // Maybe all these information could be better stored in database too…
-const licenses = computed(() => {
+const licenses = computed<Array<License | EnrichedLicense>>(() => {
   if (!allLicenses.value) return []
 
-  const licenses = [] as Array<EnrichedLicense>
+  const licenses: Array<EnrichedLicense> = []
   const licensesChoices = config.public.licenses as unknown as Record<string, Array<{ value: string, recommended?: boolean, code?: string, description?: string }>>
   for (const [group, licensesInGroup] of Object.entries(licensesChoices)) {
     for (const license of licensesInGroup) {
@@ -740,6 +827,10 @@ const getGranularityName = (zone: SpatialZone): string | undefined => {
   if (!granularities.value) return ''
   return granularities.value.find(granularity => granularity.id === zone.level)?.name
 }
+
+// Track tag sources
+const isGeneratingTags = ref(false)
+const lastSuggestedTags = ref<Array<Tag>>([])
 
 const { $api } = useNuxtApp()
 
@@ -784,10 +875,17 @@ const canGenerateDescriptionShort = computed(() => {
   return hasTitle && hasEnoughDescription
 })
 
+const canGenerateTags = computed(() => {
+  const hasTitle = form.value.title && form.value.title.trim().length > 0
+  const hasDescription = form.value.description && form.value.description.trim().length > 0
+  const hasLessThanMaxTags = form.value.tags.length < MAX_TAGS_NB
+  return hasTitle && hasDescription && hasLessThanMaxTags
+})
+
 async function handleAutoCompleteDescriptionShort() {
   try {
     isGeneratingDescriptionShort.value = true
-    
+
     // We call our server-side API route instead of Albert API directly to avoid CORS issues.
     // The Albert API doesn't allow direct requests from browser-side JavaScript.
     // Our server acts as a proxy, keeping the API key secure on the server side.
@@ -796,18 +894,19 @@ async function handleAutoCompleteDescriptionShort() {
       body: {
         title: form.value.title,
         description: form.value.description,
-        organization: form.value.owned?.organization?.name
-      }
+        organization: form.value.owned?.organization?.name,
+      },
     })
 
     form.value.description_short = response.descriptionShort || ''
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Failed to generate short description:', error)
-  } finally {
+  }
+  finally {
     isGeneratingDescriptionShort.value = false
   }
 }
-
 
 async function submit() {
   if (await validate()) {
@@ -815,4 +914,51 @@ async function submit() {
   }
 }
 
+async function handleAutoCompleteTags(nbTags: number) {
+  try {
+    isGeneratingTags.value = true
+
+    // We call our server-side API route instead of Albert API directly to avoid CORS issues.
+    // The Albert API doesn't allow direct requests from browser-side JavaScript.
+    // Our server acts as a proxy, keeping the API key secure on the server side.
+    const response = await $fetch<{ tags: string[] }>('/nuxt-api/albert/generate-tags', {
+      method: 'POST',
+      body: {
+        title: form.value.title,
+        description: form.value.description,
+        organization: form.value.owned?.organization?.name,
+        nbTags: nbTags,
+      },
+    })
+
+    // Remove previously suggested tags and add new ones
+    if (response.tags && response.tags.length > 0) {
+      // Filter out tags that were the last suggested tags
+      let currentTags = form.value.tags
+      if (lastSuggestedTags.value.length > 0) {
+        currentTags = form.value.tags.filter(tag =>
+          !lastSuggestedTags.value.some(lastSuggested => lastSuggested.text === tag.text),
+        )
+      }
+
+      // Create new suggested tags, filtering out duplicates with existing tags
+      const existingTagTexts = currentTags.map(tag => tag.text)
+      const newSuggestedTags = response.tags
+        .filter(tag => !existingTagTexts.includes(tag))
+        .map(tag => ({ text: tag }))
+
+      // Update form with current tags + new suggested tags
+      form.value.tags = [...currentTags, ...newSuggestedTags]
+
+      // Update the suggested tags tracking
+      lastSuggestedTags.value = newSuggestedTags
+    }
+  }
+  catch (error) {
+    console.error('Failed to generate tags:', error)
+  }
+  finally {
+    isGeneratingTags.value = false
+  }
+}
 </script>

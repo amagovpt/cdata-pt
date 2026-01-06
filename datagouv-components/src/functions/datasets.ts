@@ -25,7 +25,7 @@ export function isCommunityResource(resource: Resource | CommunityResource): boo
 }
 
 export function getResourceExternalUrl(dataset: Dataset | DatasetV2 | Omit<Dataset, 'resources' | 'community_resources'>, resource: Resource | CommunityResource): string {
-  return `${dataset.page}#/${isCommunityResource(resource) ? 'community-resources' : 'resources'}/${resource.id}`
+  return `${dataset.page}${isCommunityResource(resource) ? '/community-resources' : ''}?resource_id=${resource.id}`
 }
 
 /**
@@ -35,7 +35,7 @@ export function getResourceExternalUrl(dataset: Dataset | DatasetV2 | Omit<Datas
  */
 export async function getDescriptionShort(
   description: string | null | undefined,
-  descriptionShort: string | null | undefined
+  descriptionShort: string | null | undefined,
 ): Promise<string> {
   if (descriptionShort?.trim()) {
     return descriptionShort
@@ -49,4 +49,11 @@ export async function getDescriptionShort(
     return plainText
   }
   return ''
+}
+
+export function getResourceFilesize(resource: Resource): null | number {
+  if (resource.filesize) return resource.filesize
+  if ('analysis:content-length' in resource.extras) return resource.extras['analysis:content-length'] as number
+
+  return null
 }

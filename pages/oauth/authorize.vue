@@ -2,7 +2,9 @@
   <div class="bg-gray-some py-6 space-y-6">
     <div class="container bg-white max-w-xl p-6 border border-gray-lower">
       <LoadingBlock
+        v-slot="{ data }"
         :status
+        :data="apiData"
       >
         <div
           v-if="data"
@@ -88,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, TranslationT } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, TranslationT } from '@datagouv/components-next'
 
 definePageMeta({
   matomoIgnore: true,
@@ -101,12 +103,12 @@ useSeoMeta({ title: t('Connexion') })
 
 const route = useRoute()
 
-const { data, status } = await useAPI<{ client: { name: string }, scopes: Array<string> }>('/oauth/client_info', { query: route.query })
+const { data: apiData, status } = await useAPI<{ client: { name: string }, scopes: Array<string> }>('/oauth/client_info', { query: route.query })
 
 const { data: csrf_response } = await useAPI<{ response: { csrf_token: string } }>('/get-csrf', { lazy: true, server: false })
 
 const authorizeUrl = computed(() => {
-  const queryString = new URLSearchParams(route.query).toString()
+  const queryString = new URLSearchParams(route.query as Record<string, string>).toString()
   return `${config.public.apiBase}/oauth/authorize?${queryString}`
 })
 </script>

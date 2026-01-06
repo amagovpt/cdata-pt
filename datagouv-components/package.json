@@ -1,8 +1,21 @@
 {
   "name": "@datagouv/components-next",
-  "version": "0.1.1",
+  "version": "0.1.5",
   "private": false,
   "type": "module",
+  "packageManager": "pnpm@10.23.0",
+  "engines": {
+    "node": ">= 20.0.0",
+    "pnpm": ">= 10.0.0",
+    "npm": "use-pnpm-instead",
+    "yarn": "use-pnpm-instead"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "cypress",
+      "husky"
+    ]
+  },
   "main": "./src/main.ts",
   "files": [
     "assets",
@@ -11,15 +24,16 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "build": "run-p typecheck \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build",
-    "lint": "eslint . --fix",
+    "typecheck": "vue-tsc --build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write src/",
     "css": "tailwindcss -i ./assets/main.css -o ./dist/components.css --minify --optimize",
-    "preversion": "npm run build && npm run css",
-    "publish-stable": "npm publish --access public"
+    "preversion": "pnpm run build && pnpm run css",
+    "publish-stable": "pnpm publish --access public"
   },
   "dependencies": {
     "@floating-ui/vue": "^1.1.8",
@@ -54,6 +68,7 @@
     "vue": "^3.5.13",
     "vue-content-loader": "^2.0.1",
     "vue-router": "^4.5.0",
+    "vue-sonner": "^2.0.9",
     "vue3-json-viewer": "^2.4.1",
     "vue3-text-clamp": "^0.1.2",
     "vue3-xml-viewer": "^0.0.14"

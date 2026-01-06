@@ -4,7 +4,7 @@
       color="primary"
       :title="$t('Jeux de données')"
       :subtitle="$t('Rechercher parmi les {count} jeux de données sur {site}', {
-        count: site.metrics.datasets,
+        count: site?.metrics.datasets ?? 0,
         site: config.public.title,
       })"
       :placeholder="$t('ex. élections présidentielles')"
@@ -12,9 +12,9 @@
       :link-label="$t(`Qu'est-ce qu'un jeu de données ?`)"
       :link-url="config.public.guideDatasets"
     />
-    <PageShow
-      v-if="page"
-      :page
+    <PageShowById
+      v-if="site?.datasets_page"
+      :page-id="site.datasets_page"
     />
     <EditoFooter
       color="primary"
@@ -28,8 +28,7 @@
 import type { Site } from '@datagouv/components-next'
 import EditoFooter from '~/components/Pages/EditoFooter.vue'
 import EditoHeader from '~/components/Pages/EditoHeader.vue'
-import PageShow from '~/components/Pages/PageShow.vue'
-import type { Page } from '~/types/pages'
+import PageShowById from '~/components/Pages/PageShowById.vue'
 
 const { t } = useTranslation()
 useSeoMeta({
@@ -50,6 +49,5 @@ onMounted(async () => {
   }
 })
 
-const { data: site } = await useAPI<Site>('/api/1/site')
-const { data: page } = await useAPI<Page>(`/api/1/pages/${site.value.datasets_page}`)
+const { data: site } = await useAPI<Site>('/api/1/site/')
 </script>

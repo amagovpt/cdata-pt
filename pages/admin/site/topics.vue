@@ -26,7 +26,11 @@
       </div>
     </div>
 
-    <LoadingBlock :status>
+    <LoadingBlock
+      v-slot="{ data: pageData }"
+      :status
+      :data="pageData"
+    >
       <div v-if="pageData && pageData.total">
         <AdminTable>
           <thead>
@@ -101,7 +105,7 @@
 
 <script setup lang="ts">
 import type { TopicV2, TopicElement, TopicElementClass } from '@datagouv/components-next'
-import { useFormatDate, Pagination, BrandedButton } from '@datagouv/components-next'
+import { useFormatDate, LoadingBlock, Pagination, BrandedButton } from '@datagouv/components-next'
 import { refDebounced } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { RiSearchLine } from '@remixicon/vue'

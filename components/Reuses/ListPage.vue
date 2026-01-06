@@ -22,6 +22,7 @@
     <BrandedButton
       class="rounded-none rounded-tr"
       :icon="RiSearch2Line"
+      icon-only-on-mobile
       size="lg"
     >
       {{ $t('Recherche') }}
@@ -82,12 +83,16 @@
       </select>
     </div>
   </div>
-  <LoadingBlock :status>
+  <LoadingBlock
+    v-slot="{ data: reuses }"
+    :status
+    :data="reuses"
+  >
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 mb-16">
       <ReuseCard
         v-for="reuse in reuses.data"
         :key="reuse.id"
-        class="col-span-1"
+        class="col-span-1 min-w-0"
         :reuse
       />
     </div>
@@ -102,7 +107,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Pagination } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, Pagination } from '@datagouv/components-next'
 import type { Reuse, ReuseTopic } from '@datagouv/components-next'
 import { RiSearch2Line } from '@remixicon/vue'
 import { debouncedRef } from '@vueuse/core'

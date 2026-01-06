@@ -1,6 +1,6 @@
 <template>
   <DescribeHarvester
-    v-if="harvesterForm"
+    v-if="harvester && harvesterForm"
     v-model="harvesterForm"
     type="update"
     @submit="save"
@@ -8,6 +8,7 @@
     <template #button>
       <div class="flex items-center space-x-4">
         <ModalWithButton
+          v-if="harvester.permissions.preview"
           :title="$t('Prévisualiser')"
           size="fullscreen"
           @open="preview"
@@ -41,12 +42,14 @@
         <BrandedButton
           type="submit"
           :loading
+          :disabled="!harvester.permissions.edit"
         >
           {{ $t("Sauvegarder") }}
         </BrandedButton>
       </div>
     </template>
     <BannerAction
+      v-if="harvester.permissions.delete"
       class="mt-5"
       type="danger"
       :title="$t('Supprimer le moissonneur')"
@@ -90,7 +93,7 @@
 
 <script setup lang="ts">
 import { RiDeleteBin6Line } from '@remixicon/vue'
-import { BannerAction, BrandedButton } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import DescribeHarvester from '~/components/Harvesters/DescribeHarvester.vue'
 import JobPage from '~/components/Harvesters/JobPage.vue'
 import PreviewLoader from '~/components/Harvesters/PreviewLoader.vue'
@@ -99,20 +102,21 @@ import type { HarvesterForm, HarvesterJob, HarvesterSource } from '~/types/harve
 const route = useRoute()
 const { $api } = useNuxtApp()
 const { t } = useTranslation()
-const { toast } = useToast()
 
 const sourceUrl = computed(() => `/api/1/harvest/source/${route.params.id}`)
-const { data: harvester } = await useAPI<HarvesterSource>(sourceUrl, { redirectOn404: true })
+const { data: harvester, refresh } = await useAPI<HarvesterSource>(sourceUrl, { redirectOn404: true })
 
 const loading = ref(false)
 
 const harvesterForm = ref<HarvesterForm | null>(null)
 watchEffect(() => {
+  if (!harvester.value) return
   harvesterForm.value = harvesterToForm(harvester.value)
 })
 
 const save = async () => {
   if (!harvesterForm.value) throw new Error('No harvester form')
+  if (!harvester.value) return
 
   try {
     loading.value = true
@@ -132,6 +136,11 @@ const save = async () => {
       else {
         await $api(`/api/1/harvest/source/${harvester.value.id}/schedule`, { method: 'DELETE' })
       }
+
+      // Update harvester.value with the new schedule
+      // It could be better to be able to do `harvester.value = await $api…` above since
+      // the API returns the updated value…
+      await refresh()
     }
 
     toast.success(t('Moissonneur mis à jour !'))
@@ -153,6 +162,8 @@ const preview = async () => {
 }
 
 const deleteHarvester = async () => {
+  if (!harvester.value) return
+
   loading.value = true
   try {
     await $api(`/api/1/harvest/source/${harvester.value.id}`, {

@@ -10,19 +10,19 @@
     <TransferRequestList
       v-if="props.organization || props.user"
       type="Dataservice"
-      :recipient="props.organization || props.user"
+      :recipient="(props.organization || props.user)!"
       @done="refresh"
     />
     <div
       v-if="pageData"
-      class="flex flex-wrap gap-x-4 gap-y-2 items-center"
+      class="flex flex-wrap gap-x-4 gap-y-2 items-center mb-2"
     >
       <div class="w-full flex-none md:flex-1">
         <h2 class="text-sm font-bold uppercase m-0">
           {{ t('{n} API', pageData.total) }}
         </h2>
       </div>
-      <div class="flex-none flex flex-wrap items-center md:gap-x-6 gap-2">
+      <div class="flex flex-wrap items-center md:gap-x-6 gap-2">
         <AdminInput
           v-model="q"
           type="search"
@@ -33,7 +33,6 @@
           v-if="organization"
           :href="pageData.total ? `${config.public.apiBase}/api/1/organizations/${organization.id}/dataservices.csv` : undefined"
           size="xs"
-          :external="true"
           :icon="RiDownloadLine"
         >
           {{ t('Télécharger le catalogue') }}
@@ -41,7 +40,11 @@
       </div>
     </div>
 
-    <LoadingBlock :status>
+    <LoadingBlock
+      v-slot="{ data: pageData }"
+      :status
+      :data="pageData"
+    >
       <div v-if="pageData && pageData.total > 0">
         <AdminDataservicesTable
           :activities="dataserviceActivities"
@@ -89,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Pagination } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, Pagination } from '@datagouv/components-next'
 import type { Activity, Dataservice, Organization, User } from '@datagouv/components-next'
 import { refDebounced } from '@vueuse/core'
 import { computed, ref } from 'vue'

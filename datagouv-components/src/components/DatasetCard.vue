@@ -28,12 +28,10 @@
     <div class="flex flex-wrap md:flex-nowrap gap-4 items-start">
       <div class="flex-none">
         <div class="flex justify-center items-center p-2 border border-gray-lower bg-[#fff]">
-          <Placeholder
+          <OrganizationLogo
             v-if="dataset.organization"
-            type="dataset"
-            :src="dataset.organization.logo_thumbnail"
-            alt=""
-            :size="48"
+            :organization="dataset.organization"
+            size-class="size-12"
           />
           <Avatar
             v-else-if="dataset.owner"
@@ -42,8 +40,8 @@
           />
           <Placeholder
             v-else
-            type="dataset"
-            :size="48"
+            type="Dataset"
+            class="size-12"
           />
         </div>
       </div>
@@ -73,7 +71,7 @@
         </h4>
         <div
           v-if="dataset.organization || dataset.owner"
-          class="text-sm m-0 flex items-center truncate"
+          class="text-sm m-0 flex flex-wrap md:flex-nowrap gap-y-1 items-center truncate"
         >
           <template v-if="dataset.organization">
             <div class="-mr-0.5 flex-initial truncate">
@@ -96,8 +94,8 @@
           >
             {{ ownerName }}
           </div>
-          <RiSubtractLine class="size-4 flex-none fill-gray-medium" />
-          <div class="text-gray-medium whitespace-nowrap">
+          <RiSubtractLine class="hidden md:block size-4 flex-none fill-gray-medium" />
+          <div class="w-full md:w-auto text-gray-medium whitespace-nowrap">
             {{ t('Mis à jour {date}', { date: formatRelativeIfRecentDate(dataset.last_update, { dateStyle: 'medium' }) }) }}
           </div>
         </div>
@@ -147,7 +145,7 @@
         <component
           :is="config.textClamp"
           v-if="showDescriptionShort && config && config.textClamp && descriptionShort"
-          class="fr-text--sm fr-mt-1w fr-mb-0 overflow-wrap-anywhere"
+          class="fr-text--sm fr-mt-1w fr-mb-0 overflow-wrap-anywhere hidden sm:block"
           :auto-resize="true"
           :text="descriptionShort"
           :max-lines="2"
@@ -173,6 +171,7 @@ import Avatar from './Avatar.vue'
 import Placeholder from './Placeholder.vue'
 import OrganizationNameWithCertificate from './OrganizationNameWithCertificate.vue'
 import AppLink from './AppLink.vue'
+import OrganizationLogo from './OrganizationLogo.vue'
 
 type Props = {
   dataset: Dataset | DatasetV2

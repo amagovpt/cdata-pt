@@ -16,7 +16,11 @@
         {{ $t('Télécharger le catalogue') }}
       </BrandedButton>
     </div>
-    <LoadingBlock :status>
+    <LoadingBlock
+      v-slot="{ data: pageData }"
+      :status
+      :data="pageData"
+    >
       <div v-if="pageData && pageData.total > 0">
         <AdminTable>
           <thead>
@@ -112,15 +116,14 @@
               <td>
                 <BrandedButton
                   size="xs"
-                  color="secondary-softer"
+                  color="tertiary"
                   :href="getCsvUrl(reuse)"
                   :icon="RiDownloadLine"
                   icon-only
                   external
                   keep-margins-even-without-borders
-                >
-                  {{ $t("Télécharger les statistiques de la réutilisation") }}
-                </BrandedButton>
+                  :title="$t('Télécharger les statistiques de la réutilisation')"
+                />
               </td>
             </tr>
           </tbody>
@@ -151,7 +154,7 @@
 
 <script setup lang="ts">
 import { RiDownloadLine, RiStarSLine } from '@remixicon/vue'
-import { BrandedButton, Pagination, summarize, Tooltip, type Organization, type Reuse, type User } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, Pagination, summarize, Tooltip, type Organization, type Reuse, type User } from '@datagouv/components-next'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
 import type { PaginatedArray, ReuseSortedBy, SortDirection } from '~/types/types'

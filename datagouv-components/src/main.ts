@@ -4,19 +4,22 @@ import type { PaginatedArray } from './types/api.js'
 import type { ContactPoint, ContactPointRole } from './types/contact_point.js'
 import type { Badge, Badges, TranslatedBadge } from './types/badges'
 import type { Dataset, DatasetV2, DatasetV2WithFullObject, NewDataset, Quality, Rel } from './types/datasets'
-import type { NewDataservice, Dataservice, DataserviceAccessAudience, DataserviceAccessAudienceCondition, DataserviceAccessAudienceType } from './types/dataservices'
+import type { NewDataservice, Dataservice } from './types/dataservices'
+import type { AccessType, AccessAudience, AccessAudienceCondition, AccessAudienceType, WithAccessType, AccessTypeForm } from './types/access_types'
 import type { Frequency, Frequencies } from './types/frequency'
 import type { Granularity, Granularities, SpatialZone } from './types/granularity'
 import type { Harvest } from './types/harvest'
 import type { License } from './types/licenses'
-import type { Member, MemberRole, NewOrganization, Organization } from './types/organizations'
+import type { Member, MemberRole, NewOrganization, Organization, OrganizationOrSuggest, OrganizationReference, OrganizationSuggest } from './types/organizations'
 import type { Owned, OwnedWithId } from './types/owned'
 import type { NewReuse, Reuse, ReuseTopic, ReuseType } from './types/reuses'
+import type { RegisteredSchema, Schema, SchemaDetails, SchemaField, SchemaPath, SchemaPublicationMode, SchemaResponseData, SchemaVersion, ValidataError } from './types/schemas'
 import type { TopicV2, TopicElement, TopicElementClass, TopicElementRel } from './types/topics'
 import type { CommunityResource, FileResourceFileType, RemoteResourceFileType, ResourceFileType, ResourceType, Resource } from './types/resources'
 import type { Site } from './types/site'
 import type { Weight, WellType } from './types/ui'
-import type { User } from './types/users'
+import type { User, UserReference } from './types/users'
+import type { Report, ReportSubject, ReportReason } from './types/reports'
 
 import ActivityList from './components/ActivityList/ActivityList.vue'
 import UserActivityList from './components/ActivityList/UserActivityList.vue'
@@ -38,7 +41,10 @@ import DatasetQualityScore from './components/DatasetQualityScore.vue'
 import DatasetQualityTooltipContent from './components/DatasetQualityTooltipContent.vue'
 import ExtraAccordion from './components/ExtraAccordion.vue'
 import LabelTag from './components/DatasetLabelTag.vue'
+import LoadingBlock from './components/LoadingBlock.vue'
+import MarkdownViewer from './components/MarkdownViewer.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
+import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
 import OwnerType from './components/OwnerType.vue'
 import OwnerTypeIcon from './components/OwnerTypeIcon.vue'
@@ -51,7 +57,9 @@ import ResourceIcon from './components/ResourceAccordion/ResourceIcon.vue'
 import Swagger from './components/ResourceAccordion/Swagger.client.vue'
 import ReuseCard from './components/ReuseCard.vue'
 import ReuseDetails from './components/ReuseDetails.vue'
+import SchemaCard from './components/SchemaCard.vue'
 import SimpleBanner from './components/SimpleBanner.vue'
+import SmallChart from './components/SmallChart.vue'
 import StatBox from './components/StatBox.vue'
 import Tab from './components/Tabs/Tab.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
@@ -64,7 +72,10 @@ import TranslationT from './components/TranslationT.vue'
 import type { UseFetchFunction } from './functions/api.types'
 import { configKey, useComponentsConfig, type PluginConfig } from './config.js'
 
+export { Toaster, toast } from 'vue-sonner'
+
 export * from './composables/useActiveDescendant'
+export * from './composables/useMetrics'
 export * from './composables/useReuseType'
 export * from './composables/useTranslation'
 
@@ -74,6 +85,7 @@ export * from './functions/dates'
 export * from './functions/helpers'
 export * from './functions/markdown'
 export * from './functions/matomo'
+export * from './functions/metrics'
 export * from './functions/never'
 export * from './functions/organizations'
 export * from './functions/owned'
@@ -82,9 +94,16 @@ export * from './functions/resources'
 export * from './functions/reuses'
 export * from './functions/schemas'
 export * from './functions/users'
+export * from './types/access_types'
 
 export type {
   UseFetchFunction,
+  AccessType,
+  AccessAudience,
+  AccessAudienceCondition,
+  AccessAudienceType,
+  WithAccessType,
+  AccessTypeForm,
   Activity,
   ActivityKey,
   Badge,
@@ -96,9 +115,6 @@ export type {
   DatasetV2,
   DatasetV2WithFullObject,
   Dataservice,
-  DataserviceAccessAudience,
-  DataserviceAccessAudienceCondition,
-  DataserviceAccessAudienceType,
   NewDataservice,
   FileResourceFileType,
   Frequency,
@@ -113,18 +129,32 @@ export type {
   NewOrganization,
   NewReuse,
   Organization,
+  OrganizationReference,
+  OrganizationSuggest,
+  OrganizationOrSuggest,
   Owned,
   OwnedWithId,
   PaginatedArray,
   Quality,
+  RegisteredSchema,
   Rel,
   RemoteResourceFileType,
+  Report,
+  ReportSubject,
+  ReportReason,
   Resource,
   ResourceFileType,
   ResourceType,
   Reuse,
   ReuseTopic,
   ReuseType,
+  Schema,
+  SchemaDetails,
+  SchemaField,
+  SchemaPath,
+  SchemaPublicationMode,
+  SchemaResponseData,
+  SchemaVersion,
   Site,
   SpatialZone,
   TranslatedBadge,
@@ -133,6 +163,8 @@ export type {
   TopicElementClass,
   TopicElementRel,
   User,
+  UserReference,
+  ValidataError,
   Weight,
   WellType,
 }
@@ -170,7 +202,10 @@ export {
   DateRangeDetails,
   ExtraAccordion,
   LabelTag,
+  LoadingBlock,
+  MarkdownViewer,
   OrganizationCard,
+  OrganizationLogo,
   OrganizationNameWithCertificate,
   OwnerType,
   OwnerTypeIcon,
@@ -182,7 +217,9 @@ export {
   ResourceIcon,
   ReuseCard,
   ReuseDetails,
+  SchemaCard,
   SimpleBanner,
+  SmallChart,
   StatBox,
   Swagger,
   Tab,

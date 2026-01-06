@@ -143,7 +143,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BrandedButton } from '@datagouv/components-next'
-import type { ContactPoint, ContactPointRole, Organization } from '@datagouv/components-next'
+import type { ContactPoint, ContactPointRole, Organization, OrganizationReference } from '@datagouv/components-next'
 import { RiSaveLine } from '@remixicon/vue'
 import SelectGroup from '~/components/Form/SelectGroup/SelectGroup.vue'
 import InputGroup from '~/components/InputGroup/InputGroup.vue'
@@ -152,7 +152,7 @@ import type { ContactPointInForm, NewContactPoint, PaginatedArray } from '~/type
 const contact = defineModel<ContactPointInForm | null>()
 
 const props = defineProps<{
-  organization: Organization
+  organization: Organization | OrganizationReference
   showAttributions?: boolean
   errorText?: string | null
   warningText?: string | null
@@ -160,7 +160,7 @@ const props = defineProps<{
 
 const { t } = useTranslation()
 const { $api } = useNuxtApp()
-const { isLoading, start, finish } = useLoadingIndicator()
+const isLoading = ref(false)
 
 const contactSelectRef = useTemplateRef('contactSelect')
 
@@ -224,7 +224,15 @@ function touchEmailAndForm() {
 
 async function save() {
   if (!validate()) return
-  start()
+  if (!contact.value) {
+    console.error('[ContactPointSelect] Cannot save: contact is null or undefined')
+    return
+  }
+  if ('id' in contact.value) {
+    console.error('[ContactPointSelect] Cannot save: contact already has an id, expected a new contact')
+    return
+  }
+  isLoading.value = true
   try {
     const newContact = await newContactPoint($api, props.organization, contact.value)
     if (contactSelectRef.value) {
@@ -233,7 +241,7 @@ async function save() {
     }
   }
   finally {
-    finish()
+    isLoading.value = false
   }
 }
 </script>
