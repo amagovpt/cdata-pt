@@ -113,6 +113,7 @@ jobs:
           uv run udata import-fixtures
 
           uv run udata user create --first-name "Admin" --last-name "User" --email "admin@example.com" --password "@1337Password42" --admin
+          uv run udata user create --first-name "Normal" --last-name "User" --email "normal@example.com" --password "@1337Password42"
 
           uv run inv i18nc
 
@@ -141,6 +142,7 @@ jobs:
       - name: Run E2E tests
         env:
           BASE_URL: http://localhost:3000
+          NUXT_PUBLIC_API_BASE: http://localhost:7000
           CI: true
         run: pnpm run test:e2e
 
