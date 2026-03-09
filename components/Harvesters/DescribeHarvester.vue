@@ -9,7 +9,7 @@
       class="mb-4 flex items-center space-x-5"
     >
       <NuxtImg
-        src="/illustrations/truck.svg"
+        src="/illustrations/harvester.svg"
         loading="lazy"
         class="size-14 shrink-0"
         alt=""
@@ -33,11 +33,30 @@
       <FieldsetElement form-key="owned">
         <ProducerSelect
           v-model="form.owned"
-          :label="t(`Vérifiez l'identité avec laquelle vous souhaitez publier`)"
+          :label="t(`Sélectionnez votre organisation`)"
           :required="true"
+          :organizations-only="true"
+          :organization-permission-need="'harvest'"
           :error-text="getFirstError('owned')"
           :warning-text="getFirstWarning('owned')"
         />
+        <template #accordion>
+          <HelpAccordion :title="$t(`Choisir l'organisation pour laquelle vous souhaitez mettre en place un moissonneur`)">
+            <p class="m-0 mb-4">
+              {{ $t("La création d'un moissonneur doit obligatoirement se faire au nom d'une organisation et nécessite les droits administrateurs. Sélectionnez une organisation dont vous êtes administrateur.") }}
+            </p>
+            <p class="m-0">
+              {{ $t("Si votre organisation n'existe pas encore, vous devez d'abord") }}
+              <NuxtLink
+                to="/admin/organizations/new/"
+                class="link"
+                target="_blank"
+              >
+                {{ $t("la créer ici") }}
+              </NuxtLink>.
+            </p>
+          </HelpAccordion>
+        </template>
       </FieldsetElement>
     </FormFieldset>
 
@@ -169,6 +188,23 @@
       </FieldsetElement>
 
       <FieldsetElement
+        v-if="backendInfo && backendInfo.features.length"
+        form-key="features"
+      >
+        <div class="space-y-2">
+          <div
+            v-for="feature in backendInfo.features"
+            :key="feature.key"
+          >
+            <ToggleSwitch
+              v-model="form.features[feature.key]"
+              :label="feature.label || feature.key"
+            />
+          </div>
+        </div>
+      </FieldsetElement>
+
+      <FieldsetElement
         v-if="backendInfo && backendInfo.extra_configs.length"
         form-key="configs"
       >
@@ -262,11 +298,10 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, SimpleBanner } from '@datagouv/components-next'
+import { BrandedButton, SelectGroup, SimpleBanner } from '@datagouv/components-next'
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
 import HelpAccordion from '../Form/HelpAccordion.vue'
 import FieldsetElement from '../Form/FieldsetElement.vue'
-import SelectGroup from '../Form/SelectGroup/SelectGroup.vue'
 import InputGroup from '../InputGroup/InputGroup.vue'
 import ToggleSwitch from '../Form/ToggleSwitch.vue'
 import ProducerSelect from '~/components/ProducerSelect.vue'
@@ -324,7 +359,10 @@ function getMissingConfigs(): HarvestBackend['extra_configs'] {
 }
 
 watchEffect(() => {
-  // On config change, remove previous configs or filters not existing anymore. (the backend fail if we send some unknown filters or config)
+  // On config change:
+  // - initialize available features
+  form.value.features = (backendInfo.value?.features || []).reduce<Record<string, boolean>>((acc, feat) => (acc[feat.key] = form.value.features[feat.key] || feat.default, acc), {})
+  // - remove previous configs or filters not existing anymore (the backend fails if we send some unknown filters or config)
   form.value.configs = form.value.configs.filter(({ key }) => !backendInfo.value || backendInfo.value.extra_configs.find(config => config.key === key))
   form.value.filters = form.value.filters.filter(({ key }) => !backendInfo.value || backendInfo.value.filters.find(filter => filter.key === key))
 })

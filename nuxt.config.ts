@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import toml from './rollup-plugin-smol-toml'
 
@@ -38,6 +39,7 @@ export default defineNuxtConfig({
 
   appConfig: {
     isFrenchGovernment: true,
+    commitId: process.env.NUXT_APP_COMMIT_ID || 'unknown',
   },
 
   runtimeConfig: {
@@ -50,7 +52,6 @@ export default defineNuxtConfig({
     albertApiKey: '',
     public: {
       baseUrl: 'https://www.data.gouv.fr/',
-      commitId: undefined,
       banner: undefined,
 
       title: 'data.gouv.fr',
@@ -174,7 +175,6 @@ export default defineNuxtConfig({
       // A corresponding SVG at `datagouv-components/assets/labels` will be shown before the badge label
       datasetBadges: ['spd', 'inspire', 'hvd', 'sl', 'sr'],
 
-      enableCdataSecurityViews: false,
       requireEmailConfirmation: true,
       changeEmailPage: 'change-email',
       changePasswordPage: 'change',
@@ -199,6 +199,7 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/nuxt-api/oembed': { cors: true },
     // @ts-expect-error ssr option is valid but not in Nuxt types (see https://github.com/nuxt/nuxt/issues/15199)
     '/*/organizations/': { ssr: true },
     // @ts-expect-error ssr option is valid but not in Nuxt types
@@ -228,6 +229,9 @@ export default defineNuxtConfig({
 
   vite: {
     assetsInclude: ['**/*.md'],
+    resolve: {
+      dedupe: ['vue', 'vue-router'],
+    },
     optimizeDeps: {
       // Some `@datagouv/components-next` dependencies aren't scanned by Vite dev server.
       // It must optimized them to be able to handle commonjs dependencies.
@@ -267,6 +271,35 @@ export default defineNuxtConfig({
 
   typescript: {
     typeCheck: false,
+  },
+
+  hooks: {
+    'pages:extend'(pages) {
+      const searchRoute = pages.find(p => p.path === '/datasets/search')
+      if (searchRoute) {
+        pages.push(
+          {
+            name: 'dataservices-search',
+            path: '/dataservices/search',
+            file: resolve(__dirname, 'pages/datasets/search.vue'),
+            meta: { key: 'search' },
+          },
+          {
+            name: 'reuses-search',
+            path: '/reuses/search',
+            file: resolve(__dirname, 'pages/datasets/search.vue'),
+            meta: { key: 'search' },
+          },
+        )
+
+        // Replace the existing /organizations page with the unified search page
+        const orgRoute = pages.find(p => p.path === '/organizations')
+        if (orgRoute) {
+          orgRoute.file = resolve(__dirname, 'pages/datasets/search.vue')
+          orgRoute.meta = { ...orgRoute.meta, key: 'search' }
+        }
+      }
+    },
   },
   eslint: {
     config: {

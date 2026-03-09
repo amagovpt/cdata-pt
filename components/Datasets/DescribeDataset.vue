@@ -72,7 +72,7 @@
               {{ $t("Suggestions automatiques") }}
             </p>
             <p class="m-0">
-              {{ $t(`Une première version peut être générée automatiquement si vous avez déjà rempli le titre et une description d'au moins {min} caractères, puis adaptée selon vos besoins.`, { min: DESCRIPTION_MIN_LENGTH }) }}
+              {{ $t(`Une première version peut être générée automatiquement si vous avez déjà rempli le titre et une description d'au moins {min} caractères, puis adaptée selon vos besoins.`, { min: AI_SUGGESTION_MIN_DESCRIPTION_LENGTH }) }}
             </p>
             <p class="m-0">
               <CdataLink
@@ -333,7 +333,7 @@
                   </div>
                 </BrandedButton>
                 <template #tooltip>
-                  {{ $t('Remplissez le titre et une description d\'au moins {min} caractères pour utiliser cette fonctionnalité.', { min: DESCRIPTION_MIN_LENGTH }) }}
+                  {{ $t('Remplissez le titre et une description d\'au moins {min} caractères pour utiliser cette fonctionnalité.', { min: AI_SUGGESTION_MIN_DESCRIPTION_LENGTH }) }}
                 </template>
               </Tooltip>
               <BrandedButton
@@ -360,6 +360,13 @@
                 {{ $t('Comment avez-vous trouvé cette suggestion ?') }}
               </CdataLink>
             </div>
+            <SimpleBanner
+              v-if="descriptionShortGenerationError"
+              type="danger"
+              class="mb-3"
+            >
+              {{ $t("Une erreur est survenue lors de la génération de la description courte. Veuillez réessayer ou signaler le problème.") }}
+            </SimpleBanner>
           </LinkedToAccordion>
           <LinkedToAccordion
             class="fr-fieldset__element"
@@ -373,7 +380,7 @@
               :warning-text="getFirstWarning('tags')"
             />
             <div class="flex items-center gap-4 mt-2 mb-3">
-              <Tooltip v-if="!canGenerateTags && form.tags.length >= MAX_TAGS_NB">
+              <Tooltip v-if="tagsSuggestionDisabledMessage">
                 <BrandedButton
                   type="button"
                   color="primary"
@@ -384,7 +391,7 @@
                   {{ $t('Suggérer des mots clés') }}
                 </BrandedButton>
                 <template #tooltip>
-                  {{ $t('Vous avez déjà {count} mots-clés. Le maximum recommandé est de {max}.', { count: form.tags.length, max: MAX_TAGS_NB }) }}
+                  {{ tagsSuggestionDisabledMessage }}
                 </template>
               </Tooltip>
               <BrandedButton
@@ -393,7 +400,6 @@
                 color="primary"
                 :icon="RiSparklingLine"
                 :loading="isGeneratingTags"
-                :disabled="!canGenerateTags"
                 @click="handleAutoCompleteTags(MAX_TAGS_NB)"
               >
                 <template v-if="isGeneratingTags">
@@ -412,6 +418,13 @@
                 {{ $t('Comment avez-vous trouvé cette suggestion ?') }}
               </CdataLink>
             </div>
+            <SimpleBanner
+              v-if="tagsGenerationError"
+              type="danger"
+              class="mb-3"
+            >
+              {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
+            </SimpleBanner>
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
@@ -721,6 +734,11 @@
             </div>
           </LinkedToAccordion>
         </fieldset>
+        <BadgeSelect
+          v-if="type === 'update'"
+          v-model="newBadges"
+          entity-type="datasets"
+        />
         <div
           class="fr-grid-row"
           :class="{ 'fr-grid-row--right': type === 'update', 'justify-between': type === 'create' }"
@@ -746,15 +764,15 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, Tooltip, DESCRIPTION_SHORT_MAX_LENGTH, DESCRIPTION_MIN_LENGTH } from '@datagouv/components-next'
-import { SimpleBanner, type Frequency, type License } from '@datagouv/components-next'
+import { BrandedButton, Tooltip, AI_SUGGESTION_MIN_DESCRIPTION_LENGTH, DESCRIPTION_SHORT_MAX_LENGTH, DESCRIPTION_MIN_LENGTH, SearchableSelect } from '@datagouv/components-next'
+import { SimpleBanner, type Badge, type Frequency, type License } from '@datagouv/components-next'
 import { RiAddLine, RiStarFill, RiSparklingLine } from '@remixicon/vue'
 import { computed } from 'vue'
 import Accordion from '~/components/Accordion/Accordion.global.vue'
 import AccordionGroup from '~/components/Accordion/AccordionGroup.global.vue'
 import ToggleSwitch from '~/components/Form/ToggleSwitch.vue'
 import ProducerSelect from '~/components/ProducerSelect.vue'
-import SearchableSelect from '~/components/SearchableSelect.vue'
+import { humanJoin } from '~/utils/helpers'
 import type { DatasetForm, EnrichedLicense, SpatialGranularity, SpatialZone, Tag } from '~/types/types'
 
 const datasetForm = defineModel<DatasetForm>({ required: true })
@@ -763,11 +781,13 @@ const props = defineProps<{
   submitLabel: string
   type: 'create' | 'update'
   harvested?: boolean
+  badges?: Array<Badge>
 }>()
 const emit = defineEmits<{
-  feature: []
-  previous: []
-  submit: []
+  'badges-change': [badges: Array<Badge>]
+  'feature': []
+  'previous': []
+  'submit': []
 }>()
 
 const { t } = useTranslation()
@@ -791,6 +811,13 @@ const addTemporalCoverageAccordionId = useId()
 const addSpatialInformationAccordionId = useId()
 
 const isGeneratingDescriptionShort = ref(false)
+const descriptionShortGenerationError = ref(false)
+
+const newBadges = ref(props.badges ?? [])
+watch(() => props.badges, (badges) => {
+  newBadges.value = badges ?? []
+})
+watch(newBadges, badges => emit('badges-change', badges))
 
 const { data: frequencies } = await useAPI<Array<Frequency>>('/api/1/datasets/frequencies', { lazy: true })
 
@@ -831,6 +858,7 @@ const getGranularityName = (zone: SpatialZone): string | undefined => {
 // Track tag sources
 const isGeneratingTags = ref(false)
 const lastSuggestedTags = ref<Array<Tag>>([])
+const tagsGenerationError = ref(false)
 
 const { $api } = useNuxtApp()
 
@@ -869,27 +897,46 @@ const accordionState = (key: keyof typeof form.value) => {
   return 'default'
 }
 
+const hasTitle = computed(() => form.value.title && form.value.title.trim().length > 0)
+const hasDescription = computed(() => form.value.description && form.value.description.trim().length > 0)
+const hasEnoughDescription = computed(() => form.value.description && form.value.description.trim().length >= AI_SUGGESTION_MIN_DESCRIPTION_LENGTH)
+const hasLessThanMaxTags = computed(() => form.value.tags.length < MAX_TAGS_NB)
+
 const canGenerateDescriptionShort = computed(() => {
-  const hasTitle = form.value.title && form.value.title.trim().length > 0
-  const hasEnoughDescription = form.value.description && form.value.description.length >= DESCRIPTION_MIN_LENGTH
-  return hasTitle && hasEnoughDescription
+  return hasTitle.value && hasEnoughDescription.value
 })
 
-const canGenerateTags = computed(() => {
-  const hasTitle = form.value.title && form.value.title.trim().length > 0
-  const hasDescription = form.value.description && form.value.description.trim().length > 0
-  const hasLessThanMaxTags = form.value.tags.length < MAX_TAGS_NB
-  return hasTitle && hasDescription && hasLessThanMaxTags
+const tagsSuggestionDisabledMessage = computed(() => {
+  if (!hasLessThanMaxTags.value) {
+    return t('Vous avez déjà {count} mots-clés. Le maximum recommandé est de {max}.', { count: form.value.tags.length, max: MAX_TAGS_NB })
+  }
+  const missing = []
+  if (!hasTitle.value) {
+    missing.push(t('le titre'))
+  }
+  if (!hasDescription.value) {
+    missing.push(t('la description'))
+  }
+  if (missing.length > 0) {
+    return t('Remplissez {fields} pour utiliser cette fonctionnalité.', { fields: humanJoin(missing) })
+  }
+  if (!hasEnoughDescription.value) {
+    return t('Ajoutez une description plus détaillée (au moins {min} caractères) pour obtenir des suggestions pertinentes.', {
+      min: AI_SUGGESTION_MIN_DESCRIPTION_LENGTH,
+    })
+  }
+  return ''
 })
 
 async function handleAutoCompleteDescriptionShort() {
   try {
     isGeneratingDescriptionShort.value = true
+    descriptionShortGenerationError.value = false
 
     // We call our server-side API route instead of Albert API directly to avoid CORS issues.
     // The Albert API doesn't allow direct requests from browser-side JavaScript.
     // Our server acts as a proxy, keeping the API key secure on the server side.
-    const response = await $fetch<{ descriptionShort?: string }>('/nuxt-api/albert/generate-short-description', {
+    const response = await $fetch<{ descriptionShort?: string }>('/nuxt-api/albert/generate-dataset-short-description', {
       method: 'POST',
       body: {
         title: form.value.title,
@@ -902,6 +949,7 @@ async function handleAutoCompleteDescriptionShort() {
   }
   catch (error) {
     console.error('Failed to generate short description:', error)
+    descriptionShortGenerationError.value = true
   }
   finally {
     isGeneratingDescriptionShort.value = false
@@ -915,13 +963,18 @@ async function submit() {
 }
 
 async function handleAutoCompleteTags(nbTags: number) {
+  if (tagsSuggestionDisabledMessage.value) {
+    return
+  }
+
   try {
     isGeneratingTags.value = true
+    tagsGenerationError.value = false
 
     // We call our server-side API route instead of Albert API directly to avoid CORS issues.
     // The Albert API doesn't allow direct requests from browser-side JavaScript.
     // Our server acts as a proxy, keeping the API key secure on the server side.
-    const response = await $fetch<{ tags: string[] }>('/nuxt-api/albert/generate-tags', {
+    const response = await $fetch<{ tags: string[] }>('/nuxt-api/albert/generate-dataset-tags', {
       method: 'POST',
       body: {
         title: form.value.title,
@@ -956,6 +1009,7 @@ async function handleAutoCompleteTags(nbTags: number) {
   }
   catch (error) {
     console.error('Failed to generate tags:', error)
+    tagsGenerationError.value = true
   }
   finally {
     isGeneratingTags.value = false

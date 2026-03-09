@@ -6,9 +6,9 @@
       :suggest
       :label
       :placeholder="t('Rechercher…')"
-      :get-option-id="(option) => option.organization ? option.organization.id : option.owner.id"
-      :display-value="(option) => option.organization ? option.organization.name : `${option.owner.first_name} ${option.owner.last_name}`"
-      :filter="(option, query) => (option.organization ? option.organization.name : `${option.owner.first_name} ${option.owner.last_name}`).toLocaleLowerCase().includes(query.toLocaleLowerCase())"
+      :get-option-id="(option: Owned) => option.organization ? option.organization.id : option.owner.id"
+      :display-value="(option: Owned) => option.organization ? option.organization.name : `${option.owner.first_name} ${option.owner.last_name}`"
+      :filter="(option: Owned, query: string) => (option.organization ? option.organization.name : `${option.owner.first_name} ${option.owner.last_name}`).toLocaleLowerCase().includes(query.toLocaleLowerCase())"
       :multiple="false"
       :error-text
       :warning-text
@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { useGetUserAvatar, BrandedButton, PaddedContainer, type Organization, type Owned, type User, OrganizationLogo } from '@datagouv/components-next'
+import { useGetUserAvatar, BrandedButton, PaddedContainer, OrganizationLogo, SearchableSelect, type Owned, type OrganizationReference, type UserReference } from '@datagouv/components-next'
 
 const getUserAvatar = useGetUserAvatar()
 
@@ -67,10 +67,12 @@ const props = withDefaults(defineProps<{
   all?: boolean
   required?: boolean
   organizationsOnly?: boolean
+  organizationPermissionNeed?: 'delete' | 'edit' | 'harvest' | 'members' | 'private' | null
 }>(), {
   all: false,
   required: false,
   organizationsOnly: false,
+  organizationPermissionNeed: null,
 })
 const model = defineModel<Owned | null>({ required: true })
 
@@ -78,13 +80,19 @@ const { t } = useTranslation()
 const user = useMe()
 const { $api } = useNuxtApp()
 
-const ownedOptions = computed<Array<Owned>>(() => {
-  const organizations = user.value.organizations.map(organization => ({ organization, owner: null }))
-
-  if (props.organizationsOnly) {
-    return organizations
+const organizations = computed(() => {
+  if (props.organizationPermissionNeed) {
+    return user.value.organizations.filter(org => org.permissions[props.organizationPermissionNeed!])
   }
-  return [...organizations, { owner: user.value, organization: null }]
+  return user.value.organizations
+})
+
+const ownedOptions = computed<Array<Owned>>(() => {
+  const orgs = organizations.value.map(organization => ({ organization, owner: null }))
+  if (props.organizationsOnly) {
+    return orgs
+  }
+  return [...orgs, { owner: { ...user.value, class: 'User' }, organization: null }]
 })
 
 const hasOrganizations = computed(() => {
@@ -97,7 +105,7 @@ const suggest = computed(() => {
   return async (query: string) => {
     if (!query) return Promise.resolve(ownedOptions.value)
 
-    const organizations = await $api<Array<Organization>>('/api/1/organizations/suggest/', {
+    const organizations = await $api<Array<OrganizationReference>>('/api/1/organizations/suggest/', {
       query: {
         q: query,
         size: 5,
@@ -108,7 +116,7 @@ const suggest = computed(() => {
       return organizations.map(organization => ({ organization, owner: null }))
     }
 
-    const users = await $api<Array<User>>('/api/1/users/suggest/', {
+    const users = await $api<Array<UserReference>>('/api/1/users/suggest/', {
       query: {
         q: query,
         size: 5,

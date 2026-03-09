@@ -32,7 +32,7 @@
       :links="[
         { href: '/admin/site/edito/datasets', label: t('Jeux de données') },
         { href: '/admin/site/edito/reuses', label: t('Réutilisations') },
-        { href: '/admin/site/edito/dataservices', label: t('APIs') },
+        { href: '/admin/site/edito/dataservices', label: t('API') },
       ]"
     />
 
@@ -65,10 +65,6 @@ const props = defineProps<{
   publicPage: string
   siteKey: 'datasets_page' | 'reuses_page' | 'dataservices_page'
 }>()
-
-definePageMeta({
-  keepScroll: true,
-})
 
 const { $api } = useNuxtApp()
 const { t } = useTranslation()

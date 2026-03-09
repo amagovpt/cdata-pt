@@ -37,13 +37,11 @@
 
         <!-- Main link (in the left column when paragraph is present) -->
         <BrandedButtonEditor
+          v-model:title="bloc.main_link_title"
+          v-model:href="bloc.main_link_url"
           :edit
-          :title="bloc.main_link_title"
-          :href="bloc.main_link_url"
           :color="mainColor"
           class="mt-12"
-          @update:title="bloc.main_link_title = $event"
-          @update:href="bloc.main_link_url = $event"
           @clear="bloc.main_link_title = ''; bloc.main_link_url = ''"
         />
       </div>
@@ -66,17 +64,19 @@
         >
           <!-- Display mode -->
           <template v-if="!edit">
-            <CdataLink
-              class="hyphens-auto inline-flex items-start relative font-extrabold text-[var(--link-color)] no-underline hover:underline fr-raw-link"
-              :class="[bloc.paragraph ? 'text-6xl' : 'text-7xl']"
-              :style="{
-                '--link-color': link.color,
-              }"
-              :href="link.url"
-            >
-              {{ link.title }}
-              <RiArrowRightUpLine class="size-9" />
-            </CdataLink>
+            <h3>
+              <CdataLink
+                class="hyphens-auto inline-flex items-start relative font-extrabold text-(--link-color) no-underline hover:underline fr-raw-link"
+                :class="[bloc.paragraph ? 'text-6xl' : 'text-7xl']"
+                :style="{
+                  '--link-color': link.color,
+                }"
+                :href="link.url"
+              >
+                {{ link.title }}
+                <RiArrowRightUpLine class="size-9" />
+              </CdataLink>
+            </h3>
           </template>
 
           <!-- Edit mode -->
@@ -137,13 +137,11 @@
         <!-- Main button (in the right column when no paragraph) -->
         <BrandedButtonEditor
           v-if="!bloc.paragraph"
+          v-model:title="bloc.main_link_title"
+          v-model:href="bloc.main_link_url"
           :edit
-          :title="bloc.main_link_title"
-          :href="bloc.main_link_url"
           :color="mainColor"
           class="mt-4"
-          @update:title="bloc.main_link_title = $event"
-          @update:href="bloc.main_link_url = $event"
           @clear="bloc.main_link_title = ''; bloc.main_link_url = ''"
         />
       </div>

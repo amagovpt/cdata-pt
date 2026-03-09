@@ -1,7 +1,9 @@
 import type { Dataservice, Dataset, Owned, User } from '@datagouv/components-next'
 
+export type HarvesterValidationStatus = 'accepted' | 'refused' | 'pending'
+
 export type HarvesterValidation = {
-  state: 'accepted' | 'refused' | 'pending'
+  state: HarvesterValidationStatus
   by: User
   on: string
   comment: string
@@ -79,6 +81,7 @@ export type HarvesterForm = {
   url: string
   backend: string
   filters: Array<HarvestSourceFilter>
+  features: Record<string, boolean>
   configs: Array<HarvestSourceConfig>
   schedule: string
   autoarchive: boolean
@@ -99,7 +102,7 @@ export type HarvestBackend = {
   id: string
   label: string
   filters: Array<{ label: string, key: string, type: string, description: string }>
-  features: Array<{ label: string, key: string, default: string, description: string }>
+  features: Array<{ label: string, key: string, default: boolean, description: string }>
   extra_configs: Array<{ label: string, key: string, default: string, description: string }>
 }
 
@@ -114,6 +117,7 @@ export type NewHarvesterForApi = {
   active: boolean
   config: {
     filters: Array<HarvestSourceFilter>
+    features: Record<string, boolean>
     extra_configs: Array<HarvestSourceConfig>
   }
 }

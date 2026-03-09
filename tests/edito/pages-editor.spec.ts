@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../base'
 
 test('can save edito page from admin without error toast', async ({ page }) => {
   await page.goto('/admin/site/edito/datasets')
@@ -60,6 +60,14 @@ test('can edit edito page with all bloc types', async ({ page }) => {
   // Change the color to green
   await page.locator('.bg-new-green-illustration.size-8').click()
   await page.waitForTimeout(200)
+
+  // Add a CTA button
+  const heroCTATitle = page.locator('.bg-new-green-illustration [aria-label="Titre du bouton"]')
+  await heroCTATitle.click()
+  await heroCTATitle.fill('Découvrir les données')
+  await page.mouse.click(1, 1)
+  const heroCTAUrl = page.locator('.bg-new-green-illustration [aria-label="URL du bouton"]')
+  await heroCTAUrl.fill('https://www.data.gouv.fr/fr/datasets/')
 
   // Debug screenshot: after adding hero bloc
   await page.screenshot({ path: 'tests/edito/screenshots/01c-hero-bloc.png', fullPage: true })
@@ -145,15 +153,15 @@ test('can edit edito page with all bloc types', async ({ page }) => {
   // Debug screenshot: after adding reuses
   await page.screenshot({ path: 'tests/edito/screenshots/03-reuses-bloc.png', fullPage: true })
 
-  // === Step 4: Add a DataservicesListBloc with multiple APIs ===
+  // === Step 4: Add a DataservicesListBloc with multiple API ===
   await page.getByRole('button', { name: 'Ajouter un bloc' }).last().click()
-  await page.getByText('APIs à la une').click()
+  await page.getByText('API à la une').click()
   await page.waitForTimeout(300)
 
-  // Edit the title - default is "Mes APIs"
-  const dataservicesBlocTitle = page.getByText('Mes APIs')
+  // Edit the title - default is "Mes API"
+  const dataservicesBlocTitle = page.getByText('Mes API')
   await dataservicesBlocTitle.click()
-  await dataservicesBlocTitle.fill('APIs essentielles')
+  await dataservicesBlocTitle.fill('API essentielles')
   await page.mouse.click(1, 1)
 
   // Add multiple dataservices (3 available in fixtures: Sirene, Explore, BAN)

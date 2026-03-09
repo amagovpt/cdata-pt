@@ -1,43 +1,113 @@
 <template>
   <div class="container mb-16">
     <Breadcrumb>
-      <BreadcrumbItem
-        to="/"
-      >
+      <BreadcrumbItem to="/">
         {{ $t('Accueil') }}
       </BreadcrumbItem>
       <BreadcrumbItem>
-        {{ $t('Jeux de données') }}
+        {{ $t('Recherche') }}
       </BreadcrumbItem>
     </Breadcrumb>
 
     <h1 class="text-gray-title font-extrabold text-2xl mb-2">
-      {{ $t('Jeux de données') }}
+      {{ heading }}
     </h1>
-    <p
-      v-if="site"
-      class="block mb-3"
-    >
-      {{ $t('Rechercher parmi les {count} jeux de données sur {site}', {
-        count: site.metrics.datasets,
-        site: config.public.title,
-      }) }}
-    </p>
 
-    <DatasetsSearchPage />
+    <GlobalSearch
+      v-model:type="currentType"
+      :config="searchConfig"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Site } from '@datagouv/components-next'
+import { GlobalSearch, type GlobalSearchConfig, type SearchType, getDefaultDatasetConfig, getDefaultDataserviceConfig, getDefaultReuseConfig, getDefaultOrganizationConfig } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
-const { t } = useTranslation()
-useSeoMeta({
-  title: t('Recherche des jeux de données — data.gouv.fr'),
+definePageMeta({
+  key: 'search',
 })
 
 const config = useRuntimeConfig()
+const route = useRoute()
+const { t } = useTranslation()
 
-const { data: site } = await useAPI<Site>('/api/1/site/')
+function typeFromPath(path: string): SearchType {
+  if (path.startsWith('/dataservices')) return 'dataservices'
+  if (path.startsWith('/reuses')) return 'reuses'
+  if (path.startsWith('/organizations')) return 'organizations'
+  return 'datasets'
+}
+
+const searchPaths: Record<SearchType, string> = {
+  datasets: '/datasets/search',
+  dataservices: '/dataservices/search',
+  reuses: '/reuses/search',
+  organizations: '/organizations',
+}
+
+const currentType = computed<SearchType>({
+  get: () => typeFromPath(route.path),
+  set: (newType) => {
+    navigateTo({ path: searchPaths[newType], query: route.query })
+  },
+})
+
+const robots = computed(() => {
+  return Object.keys(route.query).length > 0 ? 'noindex, nofollow' : undefined
+})
+
+const heading = computed(() => {
+  switch (currentType.value) {
+    case 'dataservices':
+      return t('Recherche avancée d\'une API')
+    case 'reuses':
+      return t('Recherche avancée d\'une réutilisation')
+    case 'organizations':
+      return t('Organisations')
+    default:
+      return t('Recherche avancée d\'un jeu de données')
+  }
+})
+
+const title = computed(() => {
+  switch (currentType.value) {
+    case 'dataservices':
+      return t('Moteur de recherche des API - {site}', { site: config.public.title })
+    case 'reuses':
+      return t('Moteur de recherche des réutilisations - {site}', { site: config.public.title })
+    case 'organizations':
+      return t('Organisations - {site}', { site: config.public.title })
+    default:
+      return t('Moteur de recherche des jeux de données - {site}', { site: config.public.title })
+  }
+})
+
+const description = computed(() => {
+  switch (currentType.value) {
+    case 'dataservices':
+      return t('Recherchez une API publique par mot-clé et filtrez les résultats grâce à plusieurs filtres.')
+    case 'reuses':
+      return t('Recherchez une réutilisation par mot-clé et filtrez les résultats grâce à plusieurs filtres.')
+    case 'organizations':
+      return t('Recherchez une organisation par mot-clé.')
+    default:
+      return t('Recherchez un jeu de données par mot-clé et filtrez les résultats grâce à plusieurs filtres (organisation, licence, format, schéma, couverture, label…).')
+  }
+})
+
+useSeoMeta({
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  robots,
+})
+
+const searchConfig: GlobalSearchConfig = [
+  getDefaultDatasetConfig(),
+  getDefaultDataserviceConfig(),
+  getDefaultReuseConfig(),
+  getDefaultOrganizationConfig(),
+]
 </script>

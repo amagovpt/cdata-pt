@@ -1,22 +1,41 @@
 <template>
   <div class="p-3 flex gap-3 relative hover:bg-gray-some">
     <div class="flex-none">
-      <RiUserAddLine class="size-4" />
+      <RiMailSendLine
+        v-if="notification.details.kind === 'invitation'"
+        class="size-4"
+      />
+      <RiUserAddLine
+        v-else
+        class="size-4"
+      />
     </div>
-    <div class="flex-1">
+    <div class="flex-1 truncate">
       <p class="m-0 text-xs font-bold">
         <NuxtLink
           class="after:absolute after:inset-0 bg-none"
-          :to="`/admin/organizations/${notification.details.request_organization.id}/members`"
+          :to="notification.details.kind === 'invitation' ? '/admin/me/profile' : `/admin/organizations/${notification.details.request_organization.id}/members`"
         >
-          {{ $t(`Demande d'adhésion`) }}
+          {{ notification.details.kind === 'invitation' ? $t('Invitation à rejoindre une organisation') : $t(`Demande d'adhésion`) }}
         </NuxtLink>
       </p>
       <p class="m-0 text-xs">
-        {{ $t('de {name}', { name: `${notification.details.request_user.first_name} ${notification.details.request_user.last_name}` }) }}
+        {{ notification.details.kind === 'invitation' ? $t('pour') : $t('de') }}
+        <AvatarWithName
+          :user="notification.details.request_user"
+          :with-link="false"
+        />
       </p>
-      <p class="m-0 text-xs">
-        {{ $t('à {org}', { org: notification.details.request_organization.name }) }}
+      <p class="flex items-center gap-1 m-0 text-xs">
+        {{ $t('à') }}
+        <OrganizationOwner
+          :organization="notification.details.request_organization as OrganizationReference"
+          logo-size-class="size-3"
+          :logo-no-border="true"
+          name-size="xs"
+          name-color="text-gray-plain"
+          :with-link="false"
+        />
       </p>
     </div>
     <div class="flex-none flex m-0 gap-1.5">
@@ -32,13 +51,12 @@
 </template>
 
 <script setup lang="ts">
-import { useFormatDate } from '@datagouv/components-next'
-import { RiUserAddLine } from '@remixicon/vue'
-import type { DeepReadonly } from 'vue'
+import { AvatarWithName, useFormatDate, type OrganizationReference } from '@datagouv/components-next'
+import { RiMailSendLine, RiUserAddLine } from '@remixicon/vue'
 import type { MembershipRequestNotification } from '~/types/notifications'
 
 defineProps<{
-  notification: DeepReadonly<MembershipRequestNotification>
+  notification: MembershipRequestNotification
 }>()
 
 const { formatDate } = useFormatDate()

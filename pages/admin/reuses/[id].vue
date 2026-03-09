@@ -39,7 +39,7 @@
           <span>{{ $t('Statut') }}:</span>
           <ReuseBadge :reuse />
         </p>
-        <p class="space-x-1">
+        <div class="space-x-1">
           <RiBarChartBoxLine class="inline size-3" />
           <span>{{ $t('Statistiques:') }}</span>
           <span class="space-x-2">
@@ -62,7 +62,7 @@
               </template>
             </Tooltip>
           </span>
-        </p>
+        </div>
         <p
           v-if="activities && activities.data.length"
           class="space-x-1"
@@ -87,7 +87,7 @@
         :links="[
           { href: getReuseAdminUrl(reuse), label: t('Métadonnées') },
           { href: `${getReuseAdminUrl(reuse)}/datasets`, label: t('Jeux de données') },
-          { href: `${getReuseAdminUrl(reuse)}/dataservices`, label: t('APIs') },
+          { href: `${getReuseAdminUrl(reuse)}/dataservices`, label: t('API') },
           { href: `${getReuseAdminUrl(reuse)}/discussions`, label: t('Discussions') },
           { href: `${getReuseAdminUrl(reuse)}/activities`, label: t('Activités') },
         ]"

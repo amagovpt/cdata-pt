@@ -26,6 +26,7 @@
         v-model="form.about"
         class="fr-col"
         :label="$t('Biographie')"
+        :min-heading="2"
         type="markdown"
       />
       <InputGroup
@@ -217,6 +218,21 @@
           </div>
         </div>
       </div>
+      <div
+        v-if="user.id === me.id"
+        class="fr-input-group"
+      >
+        <BannerAction
+          type="warning"
+          :title="$t('Authentification deux facteurs')"
+          class="mt-4"
+        >
+          {{ $t("Configurer l'authentification deux facteurs") }}
+          <template #button>
+            <TwoFactorSetupModal />
+          </template>
+        </BannerAction>
+      </div>
       <BannerAction
         type="danger"
         :title="$t('Supprimer le compte')"
@@ -233,14 +249,14 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, CopyButton, PaddedContainer, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, CopyButton, PaddedContainer, toast, SearchableSelect } from '@datagouv/components-next'
 import type { User } from '@datagouv/components-next'
 import { RiDeleteBin6Line, RiEditLine, RiRecycleLine, RiSaveLine } from '@remixicon/vue'
 import DeleteUserModal from './DeleteUserModal.vue'
 import ChangePasswordModal from './ChangePasswordModal.vue'
 import ChangeEmailModal from './ChangeEmailModal.vue'
+import TwoFactorSetupModal from './TwoFactorSetupModal.vue'
 import { uploadProfilePicture } from '~/api/users'
-import SearchableSelect from '~/components/SearchableSelect.vue'
 
 const props = defineProps<{
   user: User

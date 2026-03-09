@@ -1,13 +1,25 @@
 <template>
   <div>
-    <div
-      v-if="downloadStatsUrl"
-      class="flex justify-end -mt-14 pt-0.5 mb-5"
-    >
+    <div class="flex justify-end items-center gap-4 -mt-14 pt-0.5 mb-5">
+      <AdminInput
+        v-model="q"
+        type="search"
+        :icon="RiSearchLine"
+        :placeholder="$t('Recherche')"
+      />
       <BrandedButton
+        v-if="organization"
+        size="xs"
+        :icon="RiDownloadLine"
+        :loading="isDownloadingStats"
+        @click="downloadStats"
+      >
+        {{ isDownloadingStats ? $t('Téléchargement de l\'évolution par mois...') : $t('Télécharger l\'évolution par mois') }}
+      </BrandedButton>
+      <BrandedButton
+        v-if="downloadCatalogsUrl"
         color="secondary"
-        :disabled="!downloadStatsUrl"
-        :href="downloadStatsUrl || ''"
+        :href="downloadCatalogsUrl"
         :external="true"
         download="stats.csv"
         :icon="RiDownloadLine"
@@ -172,19 +184,34 @@
         src="/illustrations/dataset.svg"
         class="h-20"
       />
-      <p class="fr-text--bold fr-my-3v">
-        {{ $t(`Vous n'avez pas encore publié de jeu de données.`) }}
-      </p>
-      <AdminPublishButton type="dataset" />
+      <template v-if="q">
+        <p class="fr-text--bold fr-my-3v">
+          {{ $t(`Pas de résultats pour « {q} »`, { q }) }}
+        </p>
+        <BrandedButton
+          color="primary"
+          @click="q = qDebounced = ''"
+        >
+          {{ $t('Réinitialiser les filtres') }}
+        </BrandedButton>
+      </template>
+      <template v-else>
+        <p class="fr-text--bold fr-my-3v">
+          {{ $t(`Vous n'avez pas encore publié de jeu de données.`) }}
+        </p>
+        <AdminPublishButton type="dataset" />
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, LoadingBlock, Pagination, summarize, Tooltip, type DatasetV2, type Organization, type User } from '@datagouv/components-next'
-import { RiDownloadLine, RiEyeLine, RiLineChartLine, RiStarSLine } from '@remixicon/vue'
+import { BrandedButton, LoadingBlock, Pagination, summarize, toast, Tooltip, useMetrics, type DatasetV2, type Organization, type User } from '@datagouv/components-next'
+import { refDebounced } from '@vueuse/core'
+import { RiDownloadLine, RiEyeLine, RiLineChartLine, RiSearchLine, RiStarSLine } from '@remixicon/vue'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
+import AdminInput from '~/components/AdminInput.vue'
 import type { DatasetSortedBy, PaginatedArray, SortDirection } from '~/types/types'
 
 const props = defineProps<{
@@ -192,20 +219,27 @@ const props = defineProps<{
   user?: User
 }>()
 
+const { t } = useTranslation()
 const config = useRuntimeConfig()
+const { createDatasetsForOrganizationMetricsUrl } = useMetrics()
+
 const page = ref(1)
 const pageSize = ref(20)
+const q = ref('')
+const qDebounced = refDebounced(q, config.public.searchDebounce)
+watch(qDebounced, () => page.value = 1)
 
 const sortedBy = ref<DatasetSortedBy>('created')
 const direction = ref<SortDirection>('desc')
 const sortDirection = computed(() => `${direction.value === 'asc' ? '' : '-'}${sortedBy.value}`)
-const downloadStatsUrl = computed(() => props.organization ? `/api/1/organizations/${props.organization.id}/datasets.csv` : null)
+const downloadCatalogsUrl = computed(() => props.organization ? `/api/1/organizations/${props.organization.id}/datasets.csv` : null)
 
 const params = computed(() => {
   const query = {
     organization: props.organization?.id,
     owner: props.user?.id,
     user: props.user?.id,
+    q: qDebounced.value,
     sort: sortDirection.value,
     page_size: pageSize.value,
     page: page.value,
@@ -233,5 +267,26 @@ function sorted(column: DatasetSortedBy) {
     return direction.value
   }
   return null
+}
+
+const isDownloadingStats = ref(false)
+
+const downloadStats = async () => {
+  if (!props.organization) return
+  isDownloadingStats.value = true
+  try {
+    const url = await createDatasetsForOrganizationMetricsUrl(props.organization.id)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${props.organization.slug}-datasets-traffic.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+  catch {
+    toast.error(t(`Erreur de téléchargement des statistiques par mois !`))
+  }
+  finally {
+    isDownloadingStats.value = false
+  }
 }
 </script>

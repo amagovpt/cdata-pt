@@ -6,8 +6,8 @@
     />
     <component
       :is="as"
-      class="mb-0 truncate flex-initial font-normal text-new-primary"
-      :class="{ 'text-sm': size === 'sm', 'text-base': size === 'base' }"
+      class="mb-0 truncate flex-initial"
+      :class="[colorClass, { 'text-xs': size === 'xs', 'text-sm': size === 'sm', 'text-base': size === 'base' }]"
     >
       {{ organization.name }}
       <small
@@ -21,6 +21,7 @@
       <RiCheckboxCircleLine
         class="flex-none"
         :class="{
+          'size-3': size === 'xs',
           'size-4': size === 'sm',
           'size-5': size === 'base',
         }"
@@ -39,7 +40,7 @@
 <script setup lang="ts">
 import { RiCheckboxCircleLine } from '@remixicon/vue'
 import { getOrganizationType, isOrganizationCertified } from '../functions/organizations'
-import type { OrganizationReference } from '../types/organizations'
+import type { Organization, OrganizationReference } from '../types/organizations'
 import { useComponentsConfig } from '../config'
 import { useTranslation } from '../composables/useTranslation'
 import OwnerTypeIcon from './OwnerTypeIcon.vue'
@@ -49,15 +50,17 @@ const config = useComponentsConfig()
 
 const { t } = useTranslation()
 withDefaults(defineProps<{
-  organization: OrganizationReference
+  organization: Organization | OrganizationReference
   showAcronym?: boolean
   showType?: boolean
-  size?: 'base' | 'sm'
+  size?: 'base' | 'sm' | 'xs'
+  colorClass?: string
   as?: string
 }>(), {
   showAcronym: false,
   showType: true,
   size: 'base',
+  colorClass: 'text-new-primary',
   as: 'div',
 })
 </script>

@@ -24,6 +24,7 @@ export type NewOrganization = {
 }
 
 export type OrganizationReference = {
+  class: 'Organization'
   id: string
   name: string
   acronym: string | null
@@ -33,9 +34,20 @@ export type OrganizationReference = {
   logo: string
   logo_thumbnail: string
   badges: Badges
+  permissions: { delete: boolean, edit: boolean, harvest: boolean, members: boolean, private: boolean }
 }
 
-export type Organization = OrganizationReference & {
+export type Organization = {
+  id: OrganizationReference['id']
+  name: OrganizationReference['name']
+  acronym: OrganizationReference['acronym']
+  slug: OrganizationReference['slug']
+  uri: OrganizationReference['uri']
+  page: OrganizationReference['page']
+  logo: OrganizationReference['logo']
+  logo_thumbnail: OrganizationReference['logo_thumbnail']
+  badges: OrganizationReference['badges']
+  permissions: OrganizationReference['permissions']
   url: string // URL of the org website
   description: string
   business_number_id: string

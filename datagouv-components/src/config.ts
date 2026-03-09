@@ -15,6 +15,8 @@ export type PluginConfig = {
   metricsApiUrl?: string
   schemaValidataUrl?: string
   schemaDocumentationUrl?: string
+  schemasSiteUrl?: string
+  schemasSiteName?: string
   tabularApiUrl?: string
   tabularApiPageSize?: number
   tabularAllowRemote?: boolean
@@ -27,6 +29,8 @@ export type PluginConfig = {
   textClamp?: string | Component | null
   appLink?: Component | null
   clientOnly?: Component | null
+  searchDebounce?: number
+  forumUrl?: string
 }
 
 export const configKey = Symbol() as InjectionKey<PluginConfig>
